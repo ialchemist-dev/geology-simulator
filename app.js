@@ -446,6 +446,9 @@
         state.project.domain[key] = Number.isFinite(val) ? val : NaN;
         markEdited();
       });
+      if (key === 'depth' || key === 'zMin' || key === 'zMax') {
+        inp.addEventListener('change', renderEventsList);
+      }
     }
 
     dom.inpBaseSlope.addEventListener('input', () => {
@@ -895,6 +898,347 @@
     ]);
   }
 
+
+  const PROFILE_MAX_KNOTS = 128;
+  const PROFILE_PAD = { left: 59, right: 13, top: 15, bottom: 41 };
+
+  function throwProfileBounds(domain) {
+    const height = domain.zMax - domain.zMin;
+    return Number.isFinite(domain.depth) && domain.depth > 0 && Number.isFinite(height) && height > 0
+      ? { depth: domain.depth, height } : null;
+  }
+
+  function throwProfileProblem(profile, bounds) {
+    if (!bounds) return 'Set a positive Y depth and Z extent first.';
+    if (!Array.isArray(profile) || profile.length < 2 || profile.length > PROFILE_MAX_KNOTS) {
+      return 'A profile needs between 2 and 128 knots.';
+    }
+    for (let i = 0; i < profile.length; i++) {
+      const knot = profile[i];
+      if (!knot || !Number.isFinite(knot.y) || knot.y < 0 || knot.y > bounds.depth) {
+        return `Knot ${i + 1}: enter Y between 0 and ${bounds.depth} m.`;
+      }
+      if (i && knot.y <= profile[i - 1].y) return 'Knot Y values must be strictly increasing.';
+      if (!Number.isFinite(knot.throw) || Math.abs(knot.throw) > bounds.height) {
+        return `Knot ${i + 1}: enter throw between −${bounds.height} and +${bounds.height} m.`;
+      }
+    }
+    return '';
+  }
+
+  function sameThrowProfile(reference, actual) {
+    return Array.isArray(actual) && actual.length === reference.length && reference.every((p, i) =>
+      p.y === actual[i]?.y && p.throw === actual[i]?.throw);
+  }
+
+  function defaultThrowProfile(scalar, bounds) {
+    const value = Math.max(-bounds.height, Math.min(bounds.height, Number.isFinite(scalar) ? scalar : 0));
+    return [{ y: 0, throw: value }, { y: bounds.depth, throw: value }];
+  }
+
+  function isFault(event) {
+    return event.type === 'planarFault' || event.type === 'listricFault';
+  }
+
+  function isThrowProfileEnabled(event) {
+    return Object.hasOwn(event, 'throwProfile');
+  }
+
+  function renderThrowProfileEditor(event, index) {
+    const title = `Vary throw along strike (fault ${index + 1})`;
+    const enabled = el('input', { type: 'checkbox', checked: isThrowProfileEnabled(event) });
+    const settings = el('div', { className: 'throw-settings' });
+    settings.hidden = !enabled.checked;
+    const status = el('p', { className: 'throw-status', role: 'status', 'aria-live': 'polite' });
+    const canvas = el('canvas', {
+      width: 480, height: 189, className: 'throw-canvas',
+      role: 'img', 'aria-label': 'Green plot of along-strike Y versus signed vertical throw. Equivalent controls are in the knot table.'
+    });
+    const tableBody = el('tbody');
+    const table = el('table', { className: 'throw-table', 'aria-label': 'Along-strike throw knots' }, [
+      el('thead', null, [el('tr', null, [
+        el('th', { scope: 'col', textContent: 'Y along strike (m)' }),
+        el('th', { scope: 'col', textContent: 'Throw (m)' }),
+        el('th', { scope: 'col', textContent: 'Action' })
+      ])]),
+      tableBody
+    ]);
+    const add = el('button', { type: 'button', className: 'btn btn-small', textContent: 'Add knot' });
+    const reset = el('button', { type: 'button', className: 'btn btn-small', textContent: 'Reset to scalar throw' });
+    const help = el('p', { className: 'hint', textContent: 'Draw the signed vertical offset of the hanging wall, not a horizontal slip or landslide. Positive is reverse; negative is normal. Click to add a knot; drag to edit.' });
+    const method = el('p', { className: 'hint', textContent: 'The green profile replaces the scalar while enabled. It is interpolated linearly, held flat past the first and last knots, then multiplied by the strike and drag tapers. Turning it off removes the knots and uses the scalar.' });
+    settings.appendChild(help);
+    settings.appendChild(canvas);
+    settings.appendChild(method);
+    settings.appendChild(el('div', { className: 'throw-tools' }, [add, reset]));
+    settings.appendChild(table);
+    const outer = el('fieldset', { className: 'throw-editor' }, [
+      el('legend', { textContent: 'Hanging-wall throw' }),
+      el('label', { className: 'inline-check throw-enable' }, [enabled, el('span', { textContent: title })]),
+      status,
+      settings
+    ]);
+
+    let drag = null;
+    let rows = [];
+    const bounds = () => throwProfileBounds(state.project.domain);
+    const setNote = (text, invalid = false) => {
+      status.textContent = text;
+      status.classList.toggle('throw-invalid', invalid);
+    };
+
+    function plotState() {
+      const limits = bounds();
+      const profile = event.throwProfile;
+      if (throwProfileProblem(profile, limits)) return null;
+      const amp = Math.max(...profile.map(p => Math.abs(p.throw)));
+      const range = drag?.range || Math.min(limits.height, Math.max(limits.height * 0.18, amp * 1.3));
+      return {
+        limits, profile, range,
+        pw: canvas.width - PROFILE_PAD.left - PROFILE_PAD.right,
+        ph: canvas.height - PROFILE_PAD.top - PROFILE_PAD.bottom
+      };
+    }
+
+    function xy(y, value, plot) {
+      return [
+        PROFILE_PAD.left + (y / plot.limits.depth) * plot.pw,
+        PROFILE_PAD.top + (1 - value / plot.range) * plot.ph * 0.5
+      ];
+    }
+
+    function draw() {
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      const w = canvas.width, h = canvas.height;
+      const plot = plotState();
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#f7fbf8';
+      ctx.fillRect(0, 0, w, h);
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillStyle = '#3e5c50';
+      if (!plot) {
+        ctx.textAlign = 'center';
+        ctx.fillText('Enter valid knot values to show the profile.', w / 2, h / 2);
+        return;
+      }
+      const { limits, profile, range, pw, ph } = plot;
+      const number = n => Number(n.toPrecision(4)).toString();
+      ctx.strokeStyle = '#c3d8cf';
+      ctx.strokeRect(PROFILE_PAD.left, PROFILE_PAD.top, pw, ph);
+      ctx.beginPath();
+      ctx.moveTo(PROFILE_PAD.left, PROFILE_PAD.top + ph / 2);
+      ctx.lineTo(PROFILE_PAD.left + pw, PROFILE_PAD.top + ph / 2);
+      ctx.stroke();
+      ctx.textAlign = 'right';
+      for (const value of [range, 0, -range]) {
+        const [, y] = xy(0, value, plot);
+        ctx.fillText(number(value), PROFILE_PAD.left - 5, y + 4);
+      }
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.translate(12, PROFILE_PAD.top + ph / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('Throw (m)', 0, 0);
+      ctx.restore();
+      ctx.textAlign = 'left';
+      ctx.fillText('0', PROFILE_PAD.left, h - 24);
+      ctx.textAlign = 'right';
+      ctx.fillText(number(limits.depth), w - PROFILE_PAD.right, h - 24);
+      ctx.textAlign = 'center';
+      ctx.fillText('Y along strike (m)', PROFILE_PAD.left + pw / 2, h - 7);
+
+      ctx.strokeStyle = '#147347';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(...xy(0, profile[0].throw, plot));
+      for (const knot of profile) ctx.lineTo(...xy(knot.y, knot.throw, plot));
+      ctx.lineTo(...xy(limits.depth, profile[profile.length - 1].throw, plot));
+      ctx.stroke();
+      for (const knot of profile) {
+        ctx.beginPath();
+        ctx.arc(...xy(knot.y, knot.throw, plot), 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff';
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    function renderTable() {
+      clearNode(tableBody);
+      rows = [];
+      const profile = event.throwProfile;
+      const limits = bounds();
+      const problem = throwProfileProblem(profile, limits);
+      add.disabled = Boolean(problem) || profile.length >= PROFILE_MAX_KNOTS;
+      reset.disabled = !limits;
+      if (problem) {
+        setNote(problem + ' You can reset to the scalar throw.', true);
+        draw();
+        return;
+      }
+      setNote(`${profile.length} knots. Allowed throw: −${limits.height} to +${limits.height} m. The scalar field remains part of the project for use when the profile is off.`);
+      profile.forEach((knot, i) => {
+        const fields = {};
+        for (const key of ['y', 'throw']) {
+          const label = key === 'y' ? 'Y along strike' : 'Throw';
+          const input = el('input', {
+            type: 'number', step: 'any', required: '',
+            min: key === 'y' ? 0 : -limits.height, max: key === 'y' ? limits.depth : limits.height,
+            value: knot[key],
+            'aria-label': `Fault ${index + 1}, knot ${i + 1}: ${label} (m)`
+          });
+          input.addEventListener('change', () => {
+            const value = input.value === '' ? NaN : Number(input.value);
+            const next = profile.map((p, j) => j === i ? { ...p, [key]: value } : p);
+            const error = throwProfileProblem(next, bounds());
+            if (error) {
+              input.value = String(knot[key]);
+              setNote(error + ' Previous value kept.', true);
+              return;
+            }
+            knot[key] = value;
+            setNote(`Knot ${i + 1} updated. Solve the model to apply the profile.`);
+            draw();
+            markEdited();
+          });
+          fields[key] = input;
+        }
+        rows.push(fields);
+        const remove = el('button', {
+          type: 'button', className: 'btn btn-small btn-danger', textContent: 'Remove',
+          'aria-label': `Remove knot ${i + 1}`, disabled: profile.length <= 2
+        });
+        remove.addEventListener('click', () => {
+          if (profile.length <= 2) return;
+          profile.splice(i, 1);
+          renderTable();
+          rows[Math.min(i, rows.length - 1)]?.y.focus();
+          markEdited();
+        });
+        tableBody.appendChild(el('tr', null, [
+          el('td', null, [fields.y]), el('td', null, [fields.throw]), el('td', null, [remove])
+        ]));
+      });
+      draw();
+    }
+
+    function insertKnot(y, value) {
+      const profile = event.throwProfile;
+      if (profile.length >= PROFILE_MAX_KNOTS || profile.some(p => p.y === y)) return -1;
+      const next = [...profile, { y, throw: value }].sort((a, b) => a.y - b.y);
+      if (throwProfileProblem(next, bounds())) return -1;
+      const at = next.findIndex(p => p.y === y);
+      profile.splice(at, 0, next[at]);
+      renderTable();
+      markEdited();
+      return at;
+    }
+
+    // Numeric-only users can add a point to the widest available interval,
+    // then replace both coordinates exactly. Initial value keeps the curve.
+    add.addEventListener('click', () => {
+      const profile = event.throwProfile;
+      const limits = bounds();
+      if (throwProfileProblem(profile, limits) || profile.length >= PROFILE_MAX_KNOTS) return;
+      const stops = [{ y: 0, throw: profile[0].throw }, ...profile, { y: limits.depth, throw: profile.at(-1).throw }];
+      let a = stops[0], b = stops[1];
+      for (let i = 1; i < stops.length - 1; i++) {
+        if (stops[i + 1].y - stops[i].y > b.y - a.y) [a, b] = [stops[i], stops[i + 1]];
+      }
+      const at = insertKnot(a.y + (b.y - a.y) / 2, (a.throw + b.throw) / 2);
+      if (at >= 0) rows[at].y.focus();
+    });
+
+    reset.addEventListener('click', () => {
+      const limits = bounds();
+      if (!limits) return;
+      event.throwProfile = defaultThrowProfile(event.throw, limits);
+      renderTable();
+      markEdited();
+    });
+    enabled.addEventListener('change', () => {
+      const limits = bounds();
+      if (enabled.checked && !limits) {
+        enabled.checked = false;
+        setNote('Set a positive Y depth and Z extent first.', true);
+        return;
+      }
+      if (enabled.checked) event.throwProfile = defaultThrowProfile(event.throw, limits);
+      else delete event.throwProfile;
+      settings.hidden = !enabled.checked;
+      if (enabled.checked) renderTable();
+      else setNote('Profile off. The fault uses its scalar throw.');
+      markEdited();
+    });
+
+    function localPoint(e) {
+      const rect = canvas.getBoundingClientRect();
+      return [(e.clientX - rect.left) * canvas.width / rect.width, (e.clientY - rect.top) * canvas.height / rect.height];
+    }
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+    const rounded = n => Math.round(n * 100) / 100;
+    function fromPoint([cx, cy], plot) {
+      const y = rounded((cx - PROFILE_PAD.left) / plot.pw * plot.limits.depth);
+      const value = rounded((1 - 2 * (cy - PROFILE_PAD.top) / plot.ph) * plot.range);
+      return {
+        y: clamp(y, 0, plot.limits.depth),
+        throw: clamp(value, -plot.limits.height, plot.limits.height)
+      };
+    }
+
+    canvas.addEventListener('pointerdown', e => {
+      if (drag || e.button !== 0 || !enabled.checked) return;
+      const plot = plotState();
+      if (!plot) return;
+      const [cx, cy] = localPoint(e);
+      if (cx < PROFILE_PAD.left - 10 || cx > PROFILE_PAD.left + plot.pw + 10 ||
+          cy < PROFILE_PAD.top - 10 || cy > PROFILE_PAD.top + plot.ph + 10) return;
+      let hit = -1, distance = 11;
+      plot.profile.forEach((p, i) => {
+        const [px, py] = xy(p.y, p.throw, plot);
+        const d = Math.hypot(cx - px, cy - py);
+        if (d < distance) { hit = i; distance = d; }
+      });
+      if (hit < 0) {
+        const pt = fromPoint([cx, cy], plot);
+        hit = insertKnot(pt.y, pt.throw);
+      }
+      if (hit < 0) return;
+      drag = { index: hit, pointerId: e.pointerId, range: plot.range };
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      const plot = plotState();
+      if (!plot) return;
+      const pt = fromPoint(localPoint(e), plot);
+      const i = drag.index, profile = plot.profile;
+      const knot = profile[i];
+      // Crossing another knot would change interpolation ordering. Keep Y
+      // unchanged in that case, but allow the requested vertical motion.
+      if ((i === 0 || pt.y > profile[i - 1].y) && (i === profile.length - 1 || pt.y < profile[i + 1].y)) knot.y = pt.y;
+      knot.throw = pt.throw;
+      rows[i].y.value = String(knot.y);
+      rows[i].throw.value = String(knot.throw);
+      setNote(`Knot ${i + 1} updated. Solve the model to apply the profile.`);
+      draw();
+      markEdited();
+    });
+    const endDrag = e => {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      drag = null;
+      if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+      draw();
+    };
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+    canvas.addEventListener('lostpointercapture', endDrag);
+    if (enabled.checked) renderTable();
+    else setNote('Profile off. The fault uses its scalar throw.');
+    return outer;
+  }
+
   function renderEventsList() {
     clearNode(dom.eventsList);
     const events = state.project.events;
@@ -987,7 +1331,8 @@
           el('span', { className: 'item-title', textContent: `#${idx + 1} [${ev.type}] (bit ${1 << idx})` }),
           el('div', { className: 'btn-group' }, [btnUp, btnDown, btnDel])
         ]),
-        el('div', { className: 'form-grid' }, fields)
+        el('div', { className: 'form-grid' }, fields),
+        isFault(ev) ? renderThrowProfileEditor(ev, idx) : null
       ]);
       dom.eventsList.appendChild(card);
     });
@@ -1118,6 +1463,15 @@
     const solveInput = projectForStage(state.project, stage);
     state.replaySelection = stage.full ? null : stage.index;
     clearError();
+    const limits = throwProfileBounds(solveInput.domain);
+    for (const [index, event] of solveInput.events.entries()) {
+      if (!isFault(event) || !isThrowProfileEnabled(event)) continue;
+      const problem = throwProfileProblem(event.throwProfile, limits) || (!Number.isFinite(event.throw) ? 'Keep a finite scalar throw for when the profile is off.' : '');
+      if (!problem) continue;
+      showError('INVALID_THROW_PROFILE', `Fault ${index + 1}: ${problem}`);
+      setStatus('error');
+      return;
+    }
     setStatus('solving');
 
     try {
@@ -1136,6 +1490,14 @@
         return;
       }
 
+      // A legacy server can silently discard unknown fields. Never present its
+      // scalar-only volume as a solve of a profile or overwrite the editor.
+      if (solveInput.events.some((event, i) => isFault(event) && isThrowProfileEnabled(event) &&
+          !sameThrowProfile(event.throwProfile, data.project?.events?.[i]?.throwProfile))) {
+        showError('THROW_PROFILE_UNSUPPORTED', 'The solver did not preserve the throw profile. No model or project was replaced. Use a server that supports along-strike profiles.');
+        setStatus('error');
+        return;
+      }
       const sol = decodeSolutionPayload(data);
       const previous = state.solution?.extents;
       state.solution = sol;

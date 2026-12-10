@@ -703,3 +703,26 @@ h3 {
   .explosion-control { grid-template-columns: 1fr; }
   .explosion-control button { justify-self: start; }
 }
+
+.throw-editor {
+  min-width: 0;
+  margin: 11px 0 0;
+  padding: 8px;
+  border: 1px solid #bdd7c6;
+  border-radius: 6px;
+  background: #f7fbf8;
+}
+
+.throw-editor legend { padding: 0 4px; font-weight: 600; }
+.throw-enable { display: inline-flex; font-weight: 600; }
+.throw-enable input { accent-color: #147347; }
+.throw-status { min-height: 1em; margin: 5px 0; font-size: 11.5px; color: var(--muted); }
+.throw-status.throw-invalid { color: var(--err-fg); }
+.throw-settings { display: grid; gap: 6px; }
+.throw-settings[hidden] { display: none; }
+.throw-settings .hint { margin: 0; }
+.throw-canvas { display: block; width: 100%; height: auto; border-radius: 4px; touch-action: none; cursor: crosshair; }
+.throw-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+.throw-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.throw-table th, .throw-table td { text-align: left; border-top: 1px solid #dce9e1; padding: 4px 3px; }
+.throw-table td input { width: 100%; min-width: 0; }

@@ -9,6 +9,7 @@ const BASEMENT_ID = 65534;
 const SEDIMENT_ID = 65535;
 const MAX_EVENTS = 12;
 const MAX_LAYERS = 64;
+const MAX_THROW_PROFILE_KNOTS = 128;
 const DEG_TO_RAD = Math.PI / 180;
 
 function isFiniteNum(v) {
@@ -121,7 +122,30 @@ function defaults() {
   };
 }
 
-function validateEvent(ev, idx) {
+function validateThrowProfile(profile, idx, domain) {
+  const label = `events[${idx}].throwProfile`;
+  if (!Array.isArray(profile) || profile.length < 2 || profile.length > MAX_THROW_PROFILE_KNOTS) {
+    throw new Error(`${label} must be an array with 2..${MAX_THROW_PROFILE_KNOTS} knots`);
+  }
+  const verticalSpan = domain.zMax - domain.zMin;
+  if (!Number.isFinite(verticalSpan)) throw new Error(`${label} requires a finite domain vertical span`);
+  const knots = [];
+  for (let i = 0; i < profile.length; i++) {
+    const knot = profile[i];
+    if (!knot || typeof knot !== 'object' || Array.isArray(knot)) {
+      throw new Error(`${label}[${i}] must be an object with y and throw`);
+    }
+    const y = assertFinite(knot.y, `${label}[${i}].y`);
+    const thr = assertFinite(knot.throw, `${label}[${i}].throw`);
+    if (y < 0 || y > domain.depth) throw new Error(`${label}[${i}].y must be within [0, domain.depth]`);
+    if (i > 0 && y <= knots[i - 1].y) throw new Error(`${label} knots must be strictly increasing in y`);
+    if (Math.abs(thr) > verticalSpan) throw new Error(`${label}[${i}].throw exceeds the domain vertical span`);
+    knots.push({ y, throw: thr });
+  }
+  return knots;
+}
+
+function validateEvent(ev, idx, domain) {
   if (!ev || typeof ev !== 'object') throw new Error(`events[${idx}] must be an object`);
   const name = typeof ev.name === 'string' && ev.name.trim() ? ev.name.trim() : `${ev.type || 'event'}-${idx + 1}`;
   const strikeSlope = assertFinite(ev.strikeSlope ?? 0, `events[${idx}].strikeSlope`);
@@ -137,7 +161,9 @@ function validateEvent(ev, idx) {
     if (ev.dipDir !== 1 && ev.dipDir !== -1) throw new Error(`events[${idx}].dipDir must be 1 or -1`);
     const thr = assertFinite(ev.throw, `events[${idx}].throw`);
     const dragWidth = assertNonNegative(ev.dragWidth ?? 0, `events[${idx}].dragWidth`);
-    return { type: 'planarFault', name, x0, z0, dipDeg, dipDir: ev.dipDir, strikeSlope, throw: thr, dragWidth, yCenter, strikeLength };
+    const normalized = { type: 'planarFault', name, x0, z0, dipDeg, dipDir: ev.dipDir, strikeSlope, throw: thr, dragWidth, yCenter, strikeLength };
+    if (ev.throwProfile !== undefined) normalized.throwProfile = validateThrowProfile(ev.throwProfile, idx, domain);
+    return normalized;
   }
 
   if (ev.type === 'listricFault') {
@@ -153,13 +179,16 @@ function validateEvent(ev, idx) {
     if (ev.dipDir !== 1 && ev.dipDir !== -1) throw new Error(`events[${idx}].dipDir must be 1 or -1`);
     const thr = assertFinite(ev.throw, `events[${idx}].throw`);
     const dragWidth = assertNonNegative(ev.dragWidth ?? 0, `events[${idx}].dragWidth`);
-    return {
+    const normalized = {
       type: 'listricFault', name, x0, z0, zDetachment, surfaceDipDeg, minDipDeg,
       dipDir: ev.dipDir, strikeSlope, throw: thr, dragWidth, yCenter, strikeLength
     };
+    if (ev.throwProfile !== undefined) normalized.throwProfile = validateThrowProfile(ev.throwProfile, idx, domain);
+    return normalized;
   }
 
   if (ev.type === 'fold') {
+    if (ev.throwProfile !== undefined) throw new Error(`events[${idx}].throwProfile is only supported on faults`);
     const x0 = assertFinite(ev.x0, `events[${idx}].x0`);
     const amplitude = assertFinite(ev.amplitude, `events[${idx}].amplitude`);
     const wavelength = assertPositive(ev.wavelength, `events[${idx}].wavelength`);
@@ -218,7 +247,7 @@ function validate(project) {
   if (!Array.isArray(project.events) || project.events.length > MAX_EVENTS) {
     throw new Error(`project.events must be an array of length 0..${MAX_EVENTS}`);
   }
-  const events = project.events.map(validateEvent);
+  const events = project.events.map((ev, idx) => validateEvent(ev, idx, domain));
 
   const ls = project.landscape;
   if (!ls || typeof ls !== 'object') throw new Error('project.landscape must be an object');
@@ -282,6 +311,23 @@ function dragFactor(s, dragWidth) {
   return Math.exp(-t * t);
 }
 
+function interpolateThrow(profile, y) {
+  let lo = 0;
+  let hi = profile.length - 1;
+  if (y <= profile[lo].y) return profile[lo].throw;
+  if (y >= profile[hi].y) return profile[hi].throw;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (y < profile[mid].y) hi = mid;
+    else lo = mid;
+  }
+  const a = profile[lo];
+  if (y === a.y) return a.throw;
+  const b = profile[hi];
+  const t = (y - a.y) / (b.y - a.y);
+  return (1 - t) * a.throw + t * b.throw;
+}
+
 function stepEvent(c, x, y, z, sign) {
   if (c.type === 'fold') {
     const u = x - (c.x0 + c.strikeSlope * (y - c.yMid));
@@ -290,6 +336,17 @@ function stepEvent(c, x, y, z, sign) {
     return { x, y, z: z + sign * dz, hw: false };
   }
   const strikeTerm = c.strikeSlope * (y - c.yMid);
+  if (c.throwProfile) {
+    // Subtract the same grouped face position as the one used for reconstruction.
+    const d = x - (evalFaultX(c, z) + strikeTerm);
+    const s = c.dipDir * d;
+    if (s <= 0) return { x, y, z, hw: false };
+    const dz = interpolateThrow(c.throwProfile, y) * strikeFactor(y, c.yCenter, c.strikeLength) * dragFactor(s, c.dragWidth);
+    if (dz === 0) return { x, y, z, hw: true };
+    const zNext = z + sign * dz;
+    return { x: (evalFaultX(c, zNext) + strikeTerm) + d, y, z: zNext, hw: true };
+  }
+  // Keep the scalar path and its arithmetic order unchanged for existing projects.
   const d = x - evalFaultX(c, z) - strikeTerm;
   const s = c.dipDir * d;
   if (s <= 0) return { x, y, z, hw: false };

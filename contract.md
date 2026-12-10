@@ -63,6 +63,15 @@ Events are applied in array order `0 .. N-1` in forward time, and inverted in re
   - For `z >= zDetachment`: `F(z) = x0 + dipDir * A * (sqrt(H + eps) - sqrt((z - zDetachment) + eps))`. Dip decreases monotonically from `surfaceDipDeg` at `z0` to `minDipDeg` at `zDetachment`.
   - For `z < zDetachment`: `C^1` linear continuation `F(z) = F(zDetachment) - dipDir * cot(minDipDeg) * (z - zDetachment)`.
 
+#### Optional fault throw profile
+
+Both fault types accept `"throwProfile": [{"y": 0, "throw": -10}, {"y": 100, "throw": 20}]`. It prescribes **vertical throw as a function of along-strike position**, not movement in the y direction.
+
+- Provide 2–128 knots, strictly increasing in finite `y` (absolute project metres in `[0, domain.depth]`). Each `throw` is finite in metres, and its magnitude cannot exceed the finite project vertical span `zMax - zMin`. Zero and changes of sign are allowed; the field is not supported for folds.
+- Interpolate linearly between knots (exact at a knot); hold the nearest endpoint value beyond the outer knots. For zero displacement beyond the prescribed interval, use zero-valued outer knots or explicitly set a finite strike taper.
+- With a profile, the interpolated value **replaces** scalar `throw` before multiplication by the same strike and drag factors above. The scalar remains a required fallback for version 1 projects; omit the profile to restore the original scalar behavior. Where no profile is supplied the original numerical path is unchanged.
+- Neither y nor signed fault-relative offset changes during the map. The hanging-wall displacement is therefore the same function of y and offset in both directions, making the inverse an exact subtraction analytically (subject to floating-point precision). A point on the modeled fault face is assigned to the stationary footwall. At a knot the derivative in y may change; a smooth-side Jacobian claim applies only where differentiable. The profile is prescribed, not fitted from data.
+
 ### 2. `fold` (Prescribed Area-Preserving Vertical-Shear Fold)
 Required fields: `type: "fold"`, `name`, `x0`, `amplitude`, `wavelength` (`>0`), `phase`, `strikeSlope` (`[-5, 5]`), `envelopeWidth` (`>=0`), `yCenter`, `strikeLength` (`>=0`).
 - Axis: `u = x - (x0 + strikeSlope * (y - depth / 2))`.

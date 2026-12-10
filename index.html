@@ -190,14 +190,6 @@
           </div>
           <div class="viewport-controls">
             <label class="inline-check">
-              <input id="chk-show-basement" type="checkbox" checked>
-              <span>Basement</span>
-            </label>
-            <label class="inline-check">
-              <input id="chk-show-sediment" type="checkbox" checked>
-              <span>Sediment</span>
-            </label>
-            <label class="inline-check">
               <input id="chk-block-shade" type="checkbox">
               <span>Fault Blocks</span>
             </label>
@@ -229,6 +221,19 @@
           <div id="hud-3d" class="hud-overlay">Drag to orbit &middot; Wheel to zoom &middot; X=Red Y=Green Z=Blue (up)</div>
         </div>
 
+        <details class="material-inspection" open>
+          <summary>Materials and explosion <span>· 3D view only</span></summary>
+          <div class="material-panel">
+            <div id="material-controls" class="material-options" aria-label="Visible 3D materials"></div>
+            <div class="explosion-control">
+              <label for="rng-explode">Explode spacing: <strong id="lbl-explode">0% · assembled</strong></label>
+              <input id="rng-explode" type="range" min="0" max="100" step="1" value="0" disabled>
+              <button id="btn-reset-materials" class="btn btn-small" type="button" disabled>Reset materials + spacing</button>
+            </div>
+            <p class="section-note">Display separation only. XYZ cuts select the original voxel grid before materials move. Edits, saved models and exports are unchanged.</p>
+          </div>
+        </details>
+
         <div class="cuts-bar" aria-label="Orthogonal XYZ Cut Controls">
           <label class="cut-control">
             <span>X Cut: <strong id="lbl-cut-x">-</strong></span>
@@ -245,6 +250,7 @@
         </div>
       </div>
 
+      <p class="section-note unshifted-sections"><strong>Un-exploded 2D sections.</strong> All materials are shown for measurement at the selected voxel center. The displayed 3D cut face is at its outer boundary.</p>
       <div class="sections-grid">
         <div class="card section-card">
           <div class="card-head">

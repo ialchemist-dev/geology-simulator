@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Geology Simulator</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Geology Simulator</h1>
+      <p class="subtitle">Synthetic benchmarked 3D kinematic forward model &middot; SI meters (m), years (yr), z positive upwards</p>
+    </div>
+    <div class="topbar-actions">
+      <span id="solve-status" class="status-badge status-stale" role="status" aria-live="polite">NOT SOLVED</span>
+      <button id="btn-solve" class="btn btn-primary" type="button">Solve 3D Model</button>
+      <button id="btn-example" class="btn" type="button">Load Example</button>
+      <button id="btn-blank" class="btn" type="button">Blank Project</button>
+      <button id="btn-open" class="btn" type="button">Open JSON</button>
+      <input id="file-open" type="file" accept=".json,application/json" hidden>
+      <button id="btn-save" class="btn" type="button">Save JSON</button>
+      <button id="btn-export-vtk" class="btn" type="button" disabled>Export VTK</button>
+      <button id="btn-export-budget" class="btn" type="button" disabled>Export Budget</button>
+    </div>
+  </header>
+
+  <div id="error-banner" class="error-banner" role="alert" hidden>
+    <strong id="error-code">ERROR</strong>
+    <span id="error-message"></span>
+    <button id="btn-dismiss-error" class="btn btn-small" type="button" aria-label="Dismiss error">Dismiss</button>
+  </div>
+
+  <main class="workspace">
+    <aside class="sidebar" aria-label="Model Authoring Controls">
+      <nav class="tab-bar" role="tablist" aria-label="Authoring sections">
+        <button class="tab-btn active" role="tab" aria-selected="true" data-tab="tab-base" type="button">Domain &amp; Base</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="tab-layers" type="button">Layers</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="tab-events" type="button">Events</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="tab-surface" type="button">Surface</button>
+      </nav>
+
+      <section id="tab-base" class="tab-panel active" role="tabpanel">
+        <div class="card">
+          <h2>Project &amp; Physical Domain</h2>
+          <div class="form-grid">
+            <label class="field field-wide">
+              <span>Project Name</span>
+              <input id="inp-name" type="text" maxlength="120">
+            </label>
+            <label class="field">
+              <span>Width X (m)</span>
+              <input id="inp-width" type="number" step="50" min="1">
+            </label>
+            <label class="field">
+              <span>Depth Y (m)</span>
+              <input id="inp-depth" type="number" step="50" min="1">
+            </label>
+            <label class="field">
+              <span>zMin (m)</span>
+              <input id="inp-zmin" type="number" step="25">
+            </label>
+            <label class="field">
+              <span>zMax (m)</span>
+              <input id="inp-zmax" type="number" step="25">
+            </label>
+            <label class="field">
+              <span>nx (2..256)</span>
+              <input id="inp-nx" type="number" step="1" min="2" max="256">
+            </label>
+            <label class="field">
+              <span>ny (2..256)</span>
+              <input id="inp-ny" type="number" step="1" min="2" max="256">
+            </label>
+            <label class="field">
+              <span>nz (2..256)</span>
+              <input id="inp-nz" type="number" step="1" min="2" max="256">
+            </label>
+          </div>
+          <div id="budget-preview" class="meter-box" aria-live="polite"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Basal Horizon Sketcher (X-Z)</h2>
+            <button id="btn-add-base-pt" class="btn btn-small" type="button">+ Point</button>
+          </div>
+          <p class="hint">Drag circular handles to reshape the basal horizon, or click empty space to insert a point. Strictly increasing X is enforced.</p>
+          <canvas id="canvas-base-sketch" class="sketch-canvas" width="420" height="210" aria-label="Interactive basal horizon cross-section sketcher"></canvas>
+          <div class="form-grid compact-top">
+            <label class="field field-wide">
+              <span>Basal Strike Slope (dz/dy, -5..5)</span>
+              <input id="inp-base-slope" type="number" step="0.01" min="-5" max="5">
+            </label>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" aria-label="Basal horizon control points">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>x (m)</th>
+                  <th>z (m)</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="base-points-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-layers" class="tab-panel" role="tabpanel" hidden>
+        <div class="card">
+          <div class="card-head">
+            <h2>Stratigraphic Stack (Oldest &rarr; Youngest)</h2>
+            <button id="btn-add-layer" class="btn btn-small" type="button">+ Layer</button>
+          </div>
+          <p class="hint">Layer 1 sits directly on the basal horizon (above Basement ID 65534). Units stack upwards in depositional order.</p>
+          <div id="layers-list" class="stack-list"></div>
+        </div>
+      </section>
+
+      <section id="tab-events" class="tab-panel" role="tabpanel" hidden>
+        <div class="card">
+          <div class="card-head">
+            <h2>Tectonic Events (Oldest &rarr; Youngest)</h2>
+            <div class="btn-group">
+              <button id="btn-add-fold" class="btn btn-small" type="button">+ Fold</button>
+              <button id="btn-add-planar" class="btn btn-small" type="button">+ Planar</button>
+              <button id="btn-add-listric" class="btn btn-small" type="button">+ Listric</button>
+            </div>
+          </div>
+          <p class="hint">Applied in forward order (top to bottom) and inverted in reverse order during exact pullback sampling. Max 12 events.</p>
+          <div id="events-list" class="stack-list"></div>
+        </div>
+      </section>
+
+      <section id="tab-surface" class="tab-panel" role="tabpanel" hidden>
+        <div class="card">
+          <h2>Surface Process (Stream-Power + Settling)</h2>
+          <p class="hint">Simplified 2D D8 stream-power incision and metric-scaled solid settling (porosity = 0). Not Landlab SPACE.</p>
+          <div class="form-grid">
+            <label class="field-check field-wide">
+              <input id="inp-ls-enabled" type="checkbox">
+              <span>Enable Landscape Evolution</span>
+            </label>
+            <label class="field">
+              <span>Duration (yr)</span>
+              <input id="inp-ls-years" type="number" step="5000" min="0">
+            </label>
+            <label class="field">
+              <span>Steps (1..2000)</span>
+              <input id="inp-ls-steps" type="number" step="5" min="1" max="2000">
+            </label>
+            <label class="field">
+              <span>Erodibility K</span>
+              <input id="inp-ls-k" type="number" step="0.000005" min="0">
+            </label>
+            <label class="field">
+              <span>Area exp m</span>
+              <input id="inp-ls-m" type="number" step="0.05" min="0">
+            </label>
+            <label class="field">
+              <span>Slope exp n (&gt;0)</span>
+              <input id="inp-ls-n" type="number" step="0.1" min="0.01">
+            </label>
+            <label class="field">
+              <span>Settling coeff</span>
+              <input id="inp-ls-settle" type="number" step="0.01" min="0">
+            </label>
+            <label class="field field-wide">
+              <span>Boundary Policy</span>
+              <select id="inp-ls-boundary">
+                <option value="open">open (perimeter sinks export sediment)</option>
+                <option value="closed">closed (all sinks retain sediment)</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <section class="viewport-area" aria-label="3D Volume and Orthogonal Sections">
+      <div class="card viewport-card">
+        <div class="viewport-header">
+          <div class="viewport-title">
+            <h2>3D Volume Inspector</h2>
+            <span id="renderer-badge" class="pill">Initializing...</span>
+            <span id="solve-meta" class="meta-text"></span>
+          </div>
+          <div class="viewport-controls">
+            <label class="inline-check">
+              <input id="chk-show-basement" type="checkbox" checked>
+              <span>Basement</span>
+            </label>
+            <label class="inline-check">
+              <input id="chk-show-sediment" type="checkbox" checked>
+              <span>Sediment</span>
+            </label>
+            <label class="inline-check">
+              <input id="chk-block-shade" type="checkbox">
+              <span>Fault Blocks</span>
+            </label>
+            <label class="inline-field">
+              <span>V.Exag</span>
+              <select id="sel-vexag">
+                <option value="1">1.0x</option>
+                <option value="1.5">1.5x</option>
+                <option value="2">2.0x</option>
+              </select>
+            </label>
+            <button id="btn-zoom-in" class="btn btn-small" type="button" aria-label="Zoom in">+</button>
+            <button id="btn-zoom-out" class="btn btn-small" type="button" aria-label="Zoom out">&minus;</button>
+            <button id="btn-reset-view" class="btn btn-small" type="button">Reset View</button>
+          </div>
+        </div>
+
+        <div class="canvas-3d-wrap">
+          <canvas id="canvas-3d" width="900" height="460" aria-label="Interactive 3D geological volume viewport"></canvas>
+          <div id="hud-3d" class="hud-overlay">Drag to orbit &middot; Wheel to zoom &middot; X=Red Y=Green Z=Blue (up)</div>
+        </div>
+
+        <div class="cuts-bar" aria-label="Orthogonal XYZ Cut Controls">
+          <label class="cut-control">
+            <span>X Cut: <strong id="lbl-cut-x">-</strong></span>
+            <input id="rng-cut-x" type="range" min="0" max="1" value="1">
+          </label>
+          <label class="cut-control">
+            <span>Y Cut: <strong id="lbl-cut-y">-</strong></span>
+            <input id="rng-cut-y" type="range" min="0" max="1" value="1">
+          </label>
+          <label class="cut-control">
+            <span>Z Cut: <strong id="lbl-cut-z">-</strong></span>
+            <input id="rng-cut-z" type="range" min="0" max="1" value="1">
+          </label>
+        </div>
+      </div>
+
+      <div class="sections-grid">
+        <div class="card section-card">
+          <div class="card-head">
+            <h3>XZ Cross-Section (Across-Strike)</h3>
+            <span id="lbl-sec-xz" class="meta-text">y = -</span>
+          </div>
+          <canvas id="canvas-sec-xz" class="sec-canvas" width="320" height="200" aria-label="XZ cross-section slice"></canvas>
+        </div>
+
+        <div class="card section-card">
+          <div class="card-head">
+            <h3>YZ Cross-Section (Along-Strike)</h3>
+            <span id="lbl-sec-yz" class="meta-text">x = -</span>
+          </div>
+          <canvas id="canvas-sec-yz" class="sec-canvas" width="320" height="200" aria-label="YZ cross-section slice"></canvas>
+        </div>
+
+        <div class="card section-card">
+          <div class="card-head">
+            <h3>XY Plan Slice (Map View)</h3>
+            <span id="lbl-sec-xy" class="meta-text">z = -</span>
+          </div>
+          <canvas id="canvas-sec-xy" class="sec-canvas" width="320" height="200" aria-label="XY horizontal slice"></canvas>
+        </div>
+      </div>
+
+      <div class="info-grid">
+        <div class="card">
+          <div class="card-head">
+            <h3>Pick &amp; Measurement</h3>
+            <button id="btn-clear-measure" class="btn btn-small" type="button">Clear Measure</button>
+          </div>
+          <p class="hint">Click any 2D section to inspect a voxel. Shift+Click two points on a section to measure distance (m) &amp; apparent dip.</p>
+          <div id="pick-panel" class="kv-list">Click a 2D orthogonal section to inspect coordinates, unit ID, fault block, and surface column data.</div>
+        </div>
+
+        <div class="card">
+          <h3>Unit Legend &amp; Volumes</h3>
+          <div id="legend-panel" class="legend-list"></div>
+        </div>
+
+        <div class="card">
+          <h3>Quantitative Budget &amp; Clipping</h3>
+          <div id="budget-panel" class="kv-list"></div>
+        </div>
+
+        <div class="card">
+          <h3>Model Scope &amp; Assumptions</h3>
+          <div id="assumptions-panel" class="assumptions-box"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

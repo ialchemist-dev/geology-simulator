@@ -680,3 +680,26 @@ h3 {
 .replay-state {
   color: var(--muted);
 }
+
+.material-inspection {
+  border-block: 1px solid var(--border);
+  padding: 8px 12px;
+  background: var(--surface-alt);
+}
+
+.material-inspection summary { cursor: pointer; font-weight: 600; }
+.material-inspection summary span { color: var(--muted); font-weight: 400; }
+.material-panel { display: grid; gap: 7px; margin-top: 7px; }
+.material-options { display: flex; flex-wrap: wrap; gap: 6px 10px; }
+.material-choice { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.material-choice input, .explosion-control input { accent-color: var(--accent); }
+.material-choice input { margin: 0; }
+.material-choice .swatch { flex: none; }
+.explosion-control { display: grid; grid-template-columns: minmax(225px, auto) minmax(100px, 1fr) auto; align-items: center; gap: 8px; }
+.explosion-control input { width: 100%; margin: 0; }
+.section-note { color: var(--muted); margin: 0; font-size: 11.5px; }
+.unshifted-sections { margin: 0 0 -5px; }
+@media (max-width: 650px) {
+  .explosion-control { grid-template-columns: 1fr; }
+  .explosion-control button { justify-self: start; }
+}

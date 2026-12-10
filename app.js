@@ -33,8 +33,8 @@
       pitch: 0.48,
       dist: 2.05,
       vExag: 1.0,
-      showBasement: true,
-      showSediment: true,
+      hiddenMaterials: new Set(),
+      explode: 0,
       blockShade: false
     },
     pick: null,
@@ -43,7 +43,8 @@
     sketchDragIdx: -1,
     meshDirty: true,
     meshStride: 1,
-    meshQuadCount: 0
+    meshQuadCount: 0,
+    meshTruncated: false
   };
 
   const dom = {
@@ -99,8 +100,10 @@
 
     rendererBadge: document.getElementById('renderer-badge'),
     solveMeta: document.getElementById('solve-meta'),
-    chkShowBasement: document.getElementById('chk-show-basement'),
-    chkShowSediment: document.getElementById('chk-show-sediment'),
+    materialControls: document.getElementById('material-controls'),
+    rngExplode: document.getElementById('rng-explode'),
+    lblExplode: document.getElementById('lbl-explode'),
+    btnResetMaterials: document.getElementById('btn-reset-materials'),
     chkBlockShade: document.getElementById('chk-block-shade'),
     selVexag: document.getElementById('sel-vexag'),
     btnZoomIn: document.getElementById('btn-zoom-in'),
@@ -1062,6 +1065,7 @@
         return;
       }
       if (data.limits) state.limits = data.limits;
+      resetMaterialInspection();
       state.project = data.project;
       if (!state.project.landscape.boundary) state.project.landscape.boundary = 'open';
       syncFormsFromProject();
@@ -1317,140 +1321,140 @@
     return m;
   }
 
-  function isSolidVisible(id) {
+  function materialKey(unit) {
+    return `${unit.id}:${unit.name}`;
+  }
+
+  function materialIsVisible(sol, view, id) {
     if (id === AIR_ID) return false;
-    if (!state.view.showBasement && id === BASEMENT_ID) return false;
-    if (!state.view.showSediment && id === SEDIMENT_ID) return false;
-    return true;
+    const unit = sol.unitMap.get(id);
+    return !unit || !view.hiddenMaterials.has(materialKey(unit));
+  }
+
+  function materialOffsets(sol, explode) {
+    const ids = sol.units.map(unit => unit.id).filter(id => id !== AIR_ID);
+    // Lithology IDs follow editable bottom-to-top layer order; reserved
+    // basement and sediment IDs sit outside that sequence.
+    ids.sort((a, b) => (a === BASEMENT_ID ? -1 : a) - (b === BASEMENT_ID ? -1 : b));
+    const spreadM = sol.extents.height * explode;
+    const last = ids.length - 1;
+    return new Map(ids.map((id, rank) => [id, last > 0 ? (rank / last - 0.5) * spreadM : 0]));
+  }
+
+  const VOXEL_FACES = [
+    [0, 0, 1, [4, 5, 6, 7], 1.0],
+    [0, 0, -1, [0, 3, 2, 1], 0.52],
+    [1, 0, 0, [1, 2, 6, 5], 0.86],
+    [-1, 0, 0, [0, 4, 7, 3], 0.72],
+    [0, 1, 0, [3, 7, 6, 2], 0.78],
+    [0, -1, 0, [0, 1, 5, 4], 0.92]
+  ];
+
+  function visitVisibleVoxelFaces(sol, cuts, view, stride, limit, emit) {
+    const ex = sol.extents;
+    const { nx, ny, nz } = ex;
+    const { volume, blocks } = sol.arrays;
+    const cutX = Math.min(nx - 1, cuts.ix);
+    const cutY = Math.min(ny - 1, cuts.iy);
+    const cutZ = Math.min(nz - 1, cuts.iz);
+    const sx = Math.ceil((cutX + 1) / stride);
+    const sy = Math.ceil((cutY + 1) / stride);
+    const sz = Math.ceil((cutZ + 1) / stride);
+    const offsets = materialOffsets(sol, view.explode);
+    const visible = new Set(sol.units.filter(u => materialIsVisible(sol, view, u.id)).map(u => u.id));
+    const separated = view.explode > 0 && offsets.size > 1;
+
+    // Clip against source voxel indices before any displacement. Even the
+    // coarsened mesh ends exactly on the selected voxel boundary; its final
+    // stride step samples that cut voxel rather than a voxel outside it.
+    const sampleIndex = (g, count, cut) => g === count - 1 ? cut : g * stride;
+    const index = (gx, gy, gz) => sampleIndex(gx, sx, cutX) + nx *
+      (sampleIndex(gy, sy, cutY) + ny * sampleIndex(gz, sz, cutZ));
+    function retainedMaterial(gx, gy, gz) {
+      if (gx < 0 || gy < 0 || gz < 0 || gx >= sx || gy >= sy || gz >= sz) return AIR_ID;
+      return volume[index(gx, gy, gz)];
+    }
+
+    let count = 0;
+    for (let gz = 0; gz < sz; gz++) {
+      const baseZ = gz * stride * ex.dz;
+      const topZ = Math.min((gz + 1) * stride, cutZ + 1) * ex.dz;
+      for (let gy = 0; gy < sy; gy++) {
+        const y0 = gy * stride * ex.dy;
+        const y1 = Math.min((gy + 1) * stride, cutY + 1) * ex.dy;
+        for (let gx = 0; gx < sx; gx++) {
+          const i = index(gx, gy, gz);
+          const id = volume[i];
+          if (!visible.has(id)) continue;
+          let corners;
+          for (const [dx, dy, dz, cornerIndices, shade] of VOXEL_FACES) {
+            const neighbor = retainedMaterial(gx + dx, gy + dy, gz + dz);
+            if (visible.has(neighbor) && (!separated || offsets.get(neighbor) === offsets.get(id))) continue;
+            if (count === limit) return { count, truncated: true };
+            if (!corners) {
+              const x0 = gx * stride * ex.dx;
+              const x1 = Math.min((gx + 1) * stride, cutX + 1) * ex.dx;
+              const shift = offsets.get(id) || 0;
+              const z0 = baseZ + shift;
+              const z1 = topZ + shift;
+              corners = [
+                [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0],
+                [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]
+              ];
+            }
+            emit(id, blocks[i], corners, cornerIndices, shade);
+            count++;
+          }
+        }
+      }
+    }
+    return { count, truncated: false };
   }
 
   function buildExposedFaceMesh() {
     const sol = state.solution;
     if (!sol || !glCtx) return;
-
     const ex = sol.extents;
-    const vol = sol.arrays.volume;
-    const blk = sol.arrays.blocks;
-    const nx = ex.nx;
-    const ny = ex.ny;
-    const nz = ex.nz;
-    const cutX = Math.min(nx - 1, state.cuts.ix);
-    const cutY = Math.min(ny - 1, state.cuts.iy);
-    const cutZ = Math.min(nz - 1, state.cuts.iz);
-
     const maxSpan = Math.max(ex.width, ex.depth, ex.height * state.view.vExag) || 1;
-    const scaleX = ex.dx / maxSpan;
-    const scaleY = ex.dy / maxSpan;
-    const scaleZ = (ex.dz * state.view.vExag) / maxSpan;
-    const offX = -0.5 * (ex.width / maxSpan);
-    const offY = -0.5 * (ex.depth / maxSpan);
-    const offZ = -0.5 * ((ex.height * state.view.vExag) / maxSpan);
+    const activeCells = (state.cuts.ix + 1) * (state.cuts.iy + 1) * (state.cuts.iz + 1);
+    const stride = activeCells > 600000 ? 2 : 1;
 
-    // Choose integer stride to guarantee staying within MAX_QUADS draw budget
-    let stride = 1;
-    const activeCells = (cutX + 1) * (cutY + 1) * (cutZ + 1);
-    if (activeCells > 600000) stride = 2;
-
-    const sxCount = Math.ceil((cutX + 1) / stride);
-    const syCount = Math.ceil((cutY + 1) / stride);
-    const szCount = Math.ceil((cutZ + 1) / stride);
-
-    function sampleCell(gx, gy, gz) {
-      if (gx < 0 || gy < 0 || gz < 0 || gx >= sxCount || gy >= syCount || gz >= szCount) return AIR_ID;
-      const ix = Math.min(cutX, gx * stride);
-      const iy = Math.min(cutY, gy * stride);
-      const iz = Math.min(cutZ, gz * stride);
-      return vol[ix + nx * (iy + ny * iz)];
-    }
-
-    // 7 floats per vertex (x, y, z, r, g, b, shade), 6 vertices per quad
-    let capQuads = 65536;
+    // 7 floats per vertex (x, y, z, r, g, b, shade), 6 vertices per quad.
+    let capQuads = 16384;
     let buf = new Float32Array(capQuads * 42);
     let quadCount = 0;
-
-    function pushQuad(v0, v1, v2, v3, r, g, b, shade) {
-      if (quadCount >= MAX_QUADS) return;
+    const triangles = [0, 1, 2, 0, 2, 3];
+    const stats = visitVisibleVoxelFaces(sol, state.cuts, state.view, stride, MAX_QUADS, (id, block, corners, indices, shade) => {
       if (quadCount >= capQuads) {
         capQuads = Math.min(MAX_QUADS, capQuads * 2);
         const next = new Float32Array(capQuads * 42);
         next.set(buf);
         buf = next;
       }
-      const o = quadCount * 42;
-      // Tri 1: v0, v1, v2
-      buf[o + 0] = v0[0]; buf[o + 1] = v0[1]; buf[o + 2] = v0[2]; buf[o + 3] = r; buf[o + 4] = g; buf[o + 5] = b; buf[o + 6] = shade;
-      buf[o + 7] = v1[0]; buf[o + 8] = v1[1]; buf[o + 9] = v1[2]; buf[o + 10] = r; buf[o + 11] = g; buf[o + 12] = b; buf[o + 13] = shade;
-      buf[o + 14] = v2[0]; buf[o + 15] = v2[1]; buf[o + 16] = v2[2]; buf[o + 17] = r; buf[o + 18] = g; buf[o + 19] = b; buf[o + 20] = shade;
-      // Tri 2: v0, v2, v3
-      buf[o + 21] = v0[0]; buf[o + 22] = v0[1]; buf[o + 23] = v0[2]; buf[o + 24] = r; buf[o + 25] = g; buf[o + 26] = b; buf[o + 27] = shade;
-      buf[o + 28] = v2[0]; buf[o + 29] = v2[1]; buf[o + 30] = v2[2]; buf[o + 31] = r; buf[o + 32] = g; buf[o + 33] = b; buf[o + 34] = shade;
-      buf[o + 35] = v3[0]; buf[o + 36] = v3[1]; buf[o + 37] = v3[2]; buf[o + 38] = r; buf[o + 39] = g; buf[o + 40] = b; buf[o + 41] = shade;
-      quadCount++;
-    }
-
-    const dxS = scaleX * stride;
-    const dyS = scaleY * stride;
-    const dzS = scaleZ * stride;
-
-    for (let gz = 0; gz < szCount; gz++) {
-      const iz = Math.min(cutZ, gz * stride);
-      const z0 = offZ + gz * dzS;
-      const z1 = z0 + dzS;
-      for (let gy = 0; gy < syCount; gy++) {
-        const iy = Math.min(cutY, gy * stride);
-        const y0 = offY + gy * dyS;
-        const y1 = y0 + dyS;
-        for (let gx = 0; gx < sxCount; gx++) {
-          const ix = Math.min(cutX, gx * stride);
-          const idx = ix + nx * (iy + ny * iz);
-          const id = vol[idx];
-          if (!isSolidVisible(id)) continue;
-
-          const rgb = sol.rgbMap.get(id) || [0.6, 0.6, 0.6];
-          let r = rgb[0], g = rgb[1], b = rgb[2];
-          if (state.view.blockShade && blk[idx] > 0) {
-            const bitMod = ((blk[idx] * 37) % 5) * 0.04;
-            r = Math.min(1, r * 0.85 + 0.14 + bitMod);
-            g = Math.max(0, g * 0.88);
-            b = Math.min(1, b * 0.9 + 0.08);
-          }
-
-          const x0 = offX + gx * dxS;
-          const x1 = x0 + dxS;
-
-          // +Z (top)
-          if (!isSolidVisible(sampleCell(gx, gy, gz + 1))) {
-            pushQuad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], r, g, b, 1.0);
-          }
-          // -Z (bottom)
-          if (!isSolidVisible(sampleCell(gx, gy, gz - 1))) {
-            pushQuad([x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [x1, y0, z0], r, g, b, 0.52);
-          }
-          // +X
-          if (!isSolidVisible(sampleCell(gx + 1, gy, gz))) {
-            pushQuad([x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], r, g, b, 0.86);
-          }
-          // -X
-          if (!isSolidVisible(sampleCell(gx - 1, gy, gz))) {
-            pushQuad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], r, g, b, 0.72);
-          }
-          // +Y
-          if (!isSolidVisible(sampleCell(gx, gy + 1, gz))) {
-            pushQuad([x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], r, g, b, 0.78);
-          }
-          // -Y
-          if (!isSolidVisible(sampleCell(gx, gy - 1, gz))) {
-            pushQuad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], r, g, b, 0.92);
-          }
-        }
+      let [r, g, b] = sol.rgbMap.get(id) || [0.6, 0.6, 0.6];
+      if (state.view.blockShade && block > 0) {
+        const bitMod = ((block * 37) % 5) * 0.04;
+        r = Math.min(1, r * 0.85 + 0.14 + bitMod);
+        g = Math.max(0, g * 0.88);
+        b = Math.min(1, b * 0.9 + 0.08);
       }
-    }
+      let o = quadCount * 42;
+      for (const vertex of triangles) {
+        const pt = corners[indices[vertex]];
+        buf[o++] = (pt[0] - ex.width * 0.5) / maxSpan;
+        buf[o++] = (pt[1] - ex.depth * 0.5) / maxSpan;
+        buf[o++] = ((pt[2] - ex.height * 0.5) * state.view.vExag) / maxSpan;
+        buf[o++] = r; buf[o++] = g; buf[o++] = b; buf[o++] = shade;
+      }
+      quadCount++;
+    });
 
     glCtx.bindBuffer(glCtx.ARRAY_BUFFER, glVbo);
     glCtx.bufferData(glCtx.ARRAY_BUFFER, buf.subarray(0, quadCount * 42), glCtx.STATIC_DRAW);
     glVertCount = quadCount * 6;
     state.meshStride = stride;
     state.meshQuadCount = quadCount;
+    state.meshTruncated = stats.truncated;
 
     // Domain wireframe box + XYZ axes (X=red, Y=green, Z=blue upwards)
     const hx = 0.5 * (ex.width / maxSpan);
@@ -1488,6 +1492,7 @@
   function render3DCanvasFallback() {
     const canvas = dom.canvas3d;
     const ctx = canvas.getContext('2d');
+    if (!ctx) return;
     const w = canvas.width;
     const h = canvas.height;
     ctx.fillStyle = '#101720';
@@ -1496,46 +1501,53 @@
     const sol = state.solution;
     if (!sol) return;
     const ex = sol.extents;
-    const vol = sol.arrays.volume;
-    const cutX = Math.min(ex.nx - 1, state.cuts.ix);
-    const cutY = Math.min(ex.ny - 1, state.cuts.iy);
-    const cutZ = Math.min(ex.nz - 1, state.cuts.iz);
-
-    const cosY = Math.cos(state.view.yaw);
     const sinY = Math.sin(state.view.yaw);
+    const cosY = Math.cos(state.view.yaw);
     const sinP = Math.sin(state.view.pitch);
     const cosP = Math.cos(state.view.pitch);
-    const scale = (Math.min(w, h) * 0.72) / state.view.dist;
+    const cameraDist = state.view.dist * (1 + 0.4 * state.view.explode);
+    const scale = (Math.min(w, h) * 1.06) / cameraDist;
     const maxSpan = Math.max(ex.width, ex.depth, ex.height * state.view.vExag) || 1;
 
-    function proj(ix, iy, iz) {
-      const px = ((ix + 0.5) * ex.dx - ex.width * 0.5) / maxSpan;
-      const py = ((iy + 0.5) * ex.dy - ex.depth * 0.5) / maxSpan;
-      const pz = (((iz + 0.5) * ex.dz - ex.height * 0.5) * state.view.vExag) / maxSpan;
-      const rx = px * cosY - py * sinY;
-      const ry = px * sinY + py * cosY;
-      const sx = w * 0.5 + rx * scale;
-      const sy = h * 0.5 - (pz * cosP - ry * sinP) * scale;
-      return [sx, sy];
+    function projectFacePoint(pt) {
+      const x = (pt[0] - ex.width * 0.5) / maxSpan;
+      const y = (pt[1] - ex.depth * 0.5) / maxSpan;
+      const z = ((pt[2] - ex.height * 0.5) * state.view.vExag) / maxSpan;
+      const toward = x * cosY + y * sinY;
+      const screenX = y * cosY - x * sinY;
+      return [w * 0.5 + screenX * scale, h * 0.5 - (z * cosP - toward * sinP) * scale,
+        toward * cosP + z * sinP];
     }
 
-    // Painter's order orthographic voxel dots for the 3 exposed cut faces
-    const step = Math.max(1, Math.floor(Math.max(ex.nx, ex.ny, ex.nz) / 60));
-    const dotSize = Math.max(3, Math.round(scale * (ex.dx / maxSpan) * step * 1.4));
-    for (let iz = 0; iz <= cutZ; iz += step) {
-      for (let iy = 0; iy <= cutY; iy += step) {
-        for (let ix = 0; ix <= cutX; ix += step) {
-          const isBoundary = ix + step > cutX || iy + step > cutY || iz + step > cutZ || ix === 0 || iy === 0 || iz === 0;
-          if (!isBoundary) continue;
-          const id = vol[ix + ex.nx * (iy + ex.ny * iz)];
-          if (!isSolidVisible(id)) continue;
-          const u = sol.unitMap.get(id);
-          const p = proj(ix, iy, iz);
-          ctx.fillStyle = u ? u.color : '#8899aa';
-          ctx.fillRect(p[0] - dotSize * 0.5, p[1] - dotSize * 0.5, dotSize, dotSize);
-        }
+    // Painter's order: same bounded, visibility-aware faces as WebGL,
+    // not a second approximation to where the geological cut is made.
+    const stride = Math.max(1, Math.ceil(Math.max(ex.nx, ex.ny, ex.nz) / 52));
+    const faces = [];
+    const stats = visitVisibleVoxelFaces(sol, state.cuts, state.view, stride, 60000, (id, block, corners, indices, shade) => {
+      const projected = indices.map(i => projectFacePoint(corners[i]));
+      const depth = projected.reduce((sum, p) => sum + p[2], 0) / 4;
+      let [r, g, b] = sol.rgbMap.get(id) || [0.6, 0.6, 0.6];
+      if (state.view.blockShade && block > 0) {
+        r = Math.min(1, r * 0.85 + 0.14);
+        g *= 0.88;
+        b = Math.min(1, b * 0.9 + 0.08);
       }
+      const color = [r, g, b].map(value => Math.round(255 * shade * value));
+      faces.push({ projected, depth, color });
+    });
+    faces.sort((a, b) => a.depth - b.depth);
+    for (const { projected, color } of faces) {
+      ctx.beginPath();
+      ctx.moveTo(projected[0][0], projected[0][1]);
+      for (let i = 1; i < projected.length; i++) ctx.lineTo(projected[i][0], projected[i][1]);
+      ctx.closePath();
+      ctx.fillStyle = `rgb(${color.join(',')})`;
+      ctx.fill();
     }
+    dom.hud3d.textContent =
+      `Canvas fallback | Faces: ${fmtInt(stats.count)}` +
+      (stride > 1 ? ` (stride ${stride})` : '') +
+      (stats.truncated ? ' | Render limit reached; use exact 2D sections' : '');
   }
 
   function render3D() {
@@ -1562,10 +1574,11 @@
 
     if (state.meshDirty) buildExposedFaceMesh();
 
+    const distance = state.view.dist * (1 + 0.4 * state.view.explode);
     const eye = [
-      state.view.dist * Math.cos(state.view.pitch) * Math.cos(state.view.yaw),
-      state.view.dist * Math.cos(state.view.pitch) * Math.sin(state.view.yaw),
-      state.view.dist * Math.sin(state.view.pitch)
+      distance * Math.cos(state.view.pitch) * Math.cos(state.view.yaw),
+      distance * Math.cos(state.view.pitch) * Math.sin(state.view.yaw),
+      distance * Math.sin(state.view.pitch)
     ];
     const viewM = mat4LookAt(eye, [0, 0, 0], [0, 0, 1]);
     const projM = mat4Perspective((42 * Math.PI) / 180, canvas.width / canvas.height, 0.05, 25);
@@ -1607,7 +1620,52 @@
     dom.hud3d.textContent =
       `Drag: orbit | Wheel: zoom | Faces: ${fmtInt(state.meshQuadCount)}` +
       (state.meshStride > 1 ? ` (stride ${state.meshStride})` : '') +
+      (state.meshTruncated ? ' | Render limit reached; use exact 2D sections' : '') +
       ` | X=Red Y=Green Z=Blue (up)`;
+  }
+
+  function updateExplosionLabel() {
+    if (!state.solution) return;
+    const spread = state.solution.extents.height * state.view.explode;
+    dom.lblExplode.textContent = spread === 0 ? '0% · assembled' : `${Math.round(100 * state.view.explode)}% · ${fmtNum(spread, 1)} m total vertical spread`;
+    dom.rngExplode.value = String(Math.round(state.view.explode * 100));
+    dom.rngExplode.setAttribute('aria-valuetext', dom.lblExplode.textContent);
+  }
+
+  function resetMaterialInspection() {
+    state.view.hiddenMaterials.clear();
+    state.view.explode = 0;
+    state.meshDirty = true;
+  }
+
+  function renderMaterialControls() {
+    clearNode(dom.materialControls);
+    const sol = state.solution;
+    dom.rngExplode.disabled = !sol;
+    dom.btnResetMaterials.disabled = !sol;
+    if (!sol) {
+      dom.rngExplode.value = '0';
+      dom.lblExplode.textContent = '0% · assembled';
+      dom.materialControls.textContent = 'Solve the project to inspect its materials.';
+      return;
+    }
+    for (const unit of sol.units) {
+      if (unit.id === AIR_ID) continue;
+      const key = materialKey(unit);
+      const input = el('input', { type: 'checkbox', checked: !state.view.hiddenMaterials.has(key) });
+      const swatch = el('span', { className: 'swatch', 'aria-hidden': 'true' });
+      swatch.style.backgroundColor = unit.color;
+      input.addEventListener('change', () => {
+        if (input.checked) state.view.hiddenMaterials.delete(key);
+        else state.view.hiddenMaterials.add(key);
+        state.meshDirty = true;
+        render3D();
+      });
+      dom.materialControls.appendChild(el('label', { className: 'material-choice' }, [
+        input, swatch, el('span', { textContent: unit.name })
+      ]));
+    }
+    updateExplosionLabel();
   }
 
   function init3DControls() {
@@ -1664,14 +1722,15 @@
       render3D();
     });
 
-    dom.chkShowBasement.addEventListener('change', () => {
-      state.view.showBasement = dom.chkShowBasement.checked;
+    dom.rngExplode.addEventListener('input', () => {
+      state.view.explode = Number(dom.rngExplode.value) / 100;
+      updateExplosionLabel();
       state.meshDirty = true;
       render3D();
     });
-    dom.chkShowSediment.addEventListener('change', () => {
-      state.view.showSediment = dom.chkShowSediment.checked;
-      state.meshDirty = true;
+    dom.btnResetMaterials.addEventListener('click', () => {
+      resetMaterialInspection();
+      renderMaterialControls();
       render3D();
     });
     dom.chkBlockShade.addEventListener('change', () => {
@@ -1979,6 +2038,7 @@
   }
 
   function renderLegend() {
+    renderMaterialControls();
     clearNode(dom.legendPanel);
     const sol = state.solution;
     if (!sol) return;
@@ -2094,6 +2154,8 @@
         }
         ++state.requestVersion;
         state.replaySelection = null;
+        resetMaterialInspection();
+        renderMaterialControls();
         state.project = parsed;
         if (!state.project.landscape.boundary) state.project.landscape.boundary = 'open';
         syncFormsFromProject();
@@ -2198,6 +2260,7 @@
     dom.btnBlank.addEventListener('click', () => {
       clearError();
       ++state.requestVersion;
+      resetMaterialInspection();
       state.project = makeBlankProject();
       state.solution = null;
       state.solvedSignature = '';
@@ -2241,6 +2304,7 @@
     });
 
     renderAssumptionsPanel();
+    renderMaterialControls();
     loadExample();
   }
 

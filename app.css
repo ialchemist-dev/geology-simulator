@@ -650,3 +650,33 @@ h3 {
     grid-template-columns: 1fr;
   }
 }
+
+.replay-panel {
+  display: grid;
+  gap: 4px;
+  padding: 8px 12px;
+  background: var(--surface-alt);
+  border-block: 1px solid var(--border);
+}
+
+.replay-header {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.replay-panel input[type="range"] {
+  width: 100%;
+  margin: 1px 0;
+  accent-color: var(--accent);
+}
+
+.replay-label, .replay-state {
+  font-size: 12px;
+}
+
+.replay-state {
+  color: var(--muted);
+}

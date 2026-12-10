@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "name": "Synthetic fold and normal fault",
+  "domain": {
+    "width": 2000,
+    "depth": 1200,
+    "zMin": 0,
+    "zMax": 1000,
+    "nx": 48,
+    "ny": 32,
+    "nz": 28
+  },
+  "layers": [
+    {
+      "name": "Lower Sandstone",
+      "color": "#c9a66b",
+      "thickness": 180
+    },
+    {
+      "name": "Middle Shale",
+      "color": "#6f9cb8",
+      "thickness": 160
+    },
+    {
+      "name": "Upper Siltstone",
+      "color": "#c87968",
+      "thickness": 120
+    }
+  ],
+  "base": {
+    "points": [
+      {
+        "x": 0,
+        "z": 180
+      },
+      {
+        "x": 850,
+        "z": 265
+      },
+      {
+        "x": 2000,
+        "z": 185
+      }
+    ],
+    "strikeSlope": 0.02
+  },
+  "events": [
+    {
+      "type": "fold",
+      "name": "Prescribed Fold",
+      "x0": 650,
+      "amplitude": 110,
+      "wavelength": 1450,
+      "phase": 0,
+      "strikeSlope": 0.12,
+      "envelopeWidth": 900,
+      "yCenter": 600,
+      "strikeLength": 1500
+    },
+    {
+      "type": "planarFault",
+      "name": "Normal Fault",
+      "x0": 1140,
+      "z0": 500,
+      "dipDeg": 55,
+      "dipDir": 1,
+      "strikeSlope": 0,
+      "throw": -120,
+      "dragWidth": 0,
+      "yCenter": 600,
+      "strikeLength": 0
+    }
+  ],
+  "landscape": {
+    "enabled": true,
+    "years": 25000,
+    "steps": 25,
+    "K": 0.00005,
+    "m": 0.5,
+    "n": 1,
+    "settle": 0.1,
+    "boundary": "open"
+  }
+}

@@ -23,6 +23,9 @@
     limits: { ...DEFAULT_LIMITS },
     solution: null,
     solvedSignature: '',
+    replaySelection: null,
+    displayedStage: null,
+    requestVersion: 0,
     status: 'stale', // 'stale' | 'solving' | 'solved' | 'error'
     cuts: { ix: 0, iy: 0, iz: 0 },
     view: {
@@ -45,6 +48,10 @@
 
   const dom = {
     solveStatus: document.getElementById('solve-status'),
+    replaySlider: document.getElementById('rng-replay'),
+    replayLabel: document.getElementById('lbl-replay'),
+    replayState: document.getElementById('replay-state'),
+    btnFullStage: document.getElementById('btn-full-stage'),
     btnSolve: document.getElementById('btn-solve'),
     btnExample: document.getElementById('btn-example'),
     btnBlank: document.getElementById('btn-blank'),
@@ -231,13 +238,74 @@
     dom.errorMessage.textContent = '';
   }
 
+  // Stages use real forward solves. Intermediate inputs are derived without
+  // mutating the editor's project or inserting presentation data into its JSON.
+  function replayPlan(project) {
+    const count = project.events.length;
+    const hasSurface = project.landscape.enabled && Number(project.landscape.years) > 0;
+    const fullIndex = count + (hasSurface ? 1 : 0);
+    return { count, hasSurface, fullIndex };
+  }
+
+  function replayStage(project, index) {
+    const { count, hasSurface, fullIndex } = replayPlan(project);
+    const safe = Math.max(0, Math.min(fullIndex, Number.isInteger(index) ? index : fullIndex));
+    const eventCount = Math.min(safe, count);
+    const surface = hasSurface && safe > count;
+    const full = safe === fullIndex;
+    let label = 'Initial layers · no tectonic events';
+    if (surface) label = 'Full model · after erosion and deposition';
+    else if (eventCount > 0) label = `${eventCount} / ${count} events · ${project.events[eventCount - 1].name}${hasSurface ? ' · before erosion' : ''}`;
+    if (full && !surface) label = 'Full model · ' + label;
+    return { index: safe, eventCount, surface, full, label };
+  }
+
+  function projectForStage(project, stage) {
+    if (stage.full) return project;
+    return {
+      ...project,
+      events: project.events.slice(0, stage.eventCount),
+      landscape: { ...project.landscape, enabled: false }
+    };
+  }
+
+  function syncReplayControls() {
+    const project = state.project;
+    if (!project) return;
+    const plan = replayPlan(project);
+    const stage = replayStage(project, state.replaySelection);
+    const shown = state.displayedStage;
+    dom.replaySlider.max = String(plan.fullIndex);
+    dom.replaySlider.value = String(stage.index);
+    dom.replaySlider.disabled = plan.fullIndex === 0;
+    dom.replaySlider.setAttribute('aria-valuetext', stage.label);
+    dom.replayLabel.textContent = stage.label;
+    dom.btnFullStage.disabled = stage.full && (state.status === 'solving' || !shown || shown.full);
+    if (state.status === 'solving') {
+      dom.replayState.textContent = `Solving ${stage.full ? 'the full model' : 'this stage'}…${shown ? ' The viewport still shows the previous result.' : ''}`;
+    } else if (state.status === 'solved' && stage.full) {
+      dom.replayState.textContent = plan.fullIndex ? 'Full project shown. Move the slider to recompute an earlier stage.' : 'Full project shown. Add an event or enable surface evolution to compare stages.';
+    } else if (state.status === 'solved') {
+      dom.replayState.textContent = 'Stage preview only. Save JSON keeps all edits and events. Return to the full model to export VTK or the budget.';
+    } else if (shown) {
+      dom.replayState.textContent = 'The viewport shows a previous solve. Solve the current project or select a stage to update it.';
+    } else {
+      dom.replayState.textContent = 'Solve the current project or choose a stage to generate a volume.';
+    }
+  }
+
+  function canExportFull() {
+    return state.status === 'solved' && state.displayedStage?.full &&
+      state.solvedSignature === JSON.stringify(state.project);
+  }
+
   function setStatus(status) {
     state.status = status;
     dom.solveStatus.className = 'status-badge';
     dom.btnSolve.classList.remove('needs-solve');
     if (status === 'solved') {
       dom.solveStatus.classList.add('status-solved');
-      dom.solveStatus.textContent = 'SOLVED';
+      dom.solveStatus.textContent = state.displayedStage?.full ? 'SOLVED' : 'STAGE PREVIEW';
     } else if (status === 'solving') {
       dom.solveStatus.classList.add('status-solving');
       dom.solveStatus.textContent = 'SOLVING...';
@@ -251,20 +319,22 @@
       dom.btnSolve.classList.add('needs-solve');
     }
     dom.btnSolve.disabled = status === 'solving';
-    const hasSol = Boolean(state.solution);
-    dom.btnExportVtk.disabled = !hasSol;
-    dom.btnExportBudget.disabled = !hasSol;
+    const canExport = canExportFull();
+    dom.btnExportVtk.disabled = !canExport;
+    dom.btnExportBudget.disabled = !canExport;
+    syncReplayControls();
   }
 
   function markEdited() {
     updateBudgetPreview();
     drawBaseSketch();
     const sig = JSON.stringify(state.project);
-    if (state.solution && sig === state.solvedSignature) {
-      setStatus('solved');
-    } else {
-      setStatus('stale');
+    if (state.solution && sig === state.solvedSignature && state.status === 'solved') {
+      return;
     }
+    ++state.requestVersion;
+    state.replaySelection = null;
+    setStatus('stale');
   }
 
   function updateBudgetPreview() {
@@ -981,9 +1051,11 @@
 
   async function loadExample() {
     clearError();
+    const request = ++state.requestVersion;
     try {
       const resp = await fetch('/api/example', { method: 'GET', cache: 'no-store' });
       const data = await resp.json();
+      if (request !== state.requestVersion) return;
       if (!resp.ok) {
         const err = data && data.error ? data.error : { code: `HTTP_${resp.status}`, message: 'Failed to fetch example' };
         showError(err.code, err.message);
@@ -995,7 +1067,7 @@
       syncFormsFromProject();
       await solveCurrentProject();
     } catch (err) {
-      showError('NETWORK_ERROR', err.message || 'Unable to reach local server');
+      if (request === state.requestVersion) showError('NETWORK_ERROR', err.message || 'Unable to reach local server');
     }
   }
 
@@ -1031,7 +1103,16 @@
   }
 
   async function solveCurrentProject() {
+    await solveStage(null);
+  }
+
+  async function solveStage(index) {
     if (!state.project) return;
+    const request = ++state.requestVersion;
+    const sig = JSON.stringify(state.project);
+    const stage = replayStage(state.project, index);
+    const solveInput = projectForStage(state.project, stage);
+    state.replaySelection = stage.full ? null : stage.index;
     clearError();
     setStatus('solving');
 
@@ -1039,9 +1120,10 @@
       const resp = await fetch('/api/solve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ project: state.project, encoding: 'base64' })
+        body: JSON.stringify({ project: solveInput, encoding: 'base64' })
       });
       const data = await resp.json();
+      if (request !== state.requestVersion || sig !== JSON.stringify(state.project)) return;
       if (!resp.ok) {
         const err = data && data.error ? data.error : { code: `HTTP_${resp.status}`, message: 'Solve failed' };
         if (err.limits) state.limits = err.limits;
@@ -1051,8 +1133,10 @@
       }
 
       const sol = decodeSolutionPayload(data);
+      const previous = state.solution?.extents;
       state.solution = sol;
-      state.project = JSON.parse(JSON.stringify(sol.project));
+      state.displayedStage = stage;
+      if (stage.full) state.project = JSON.parse(JSON.stringify(sol.project));
       state.solvedSignature = JSON.stringify(state.project);
       if (sol.budget && sol.budget.limits) state.limits = sol.budget.limits;
 
@@ -1061,9 +1145,9 @@
       dom.rngCutX.max = String(ex.nx - 1);
       dom.rngCutY.max = String(ex.ny - 1);
       dom.rngCutZ.max = String(ex.nz - 1);
-      if (state.cuts.ix <= 0 || state.cuts.ix >= ex.nx) state.cuts.ix = ex.nx - 1;
-      if (state.cuts.iy <= 0 || state.cuts.iy >= ex.ny) state.cuts.iy = ex.ny - 1;
-      if (state.cuts.iz <= 0 || state.cuts.iz >= ex.nz) state.cuts.iz = ex.nz - 1;
+      if (previous?.nx !== ex.nx || state.cuts.ix >= ex.nx) state.cuts.ix = ex.nx - 1;
+      if (previous?.ny !== ex.ny || state.cuts.iy >= ex.ny) state.cuts.iy = ex.ny - 1;
+      if (previous?.nz !== ex.nz || state.cuts.iz >= ex.nz) state.cuts.iz = ex.nz - 1;
       dom.rngCutX.value = String(state.cuts.ix);
       dom.rngCutY.value = String(state.cuts.iy);
       dom.rngCutZ.value = String(state.cuts.iz);
@@ -1073,7 +1157,7 @@
       state.measureB = null;
       state.meshDirty = true;
 
-      syncFormsFromProject();
+      if (stage.full) syncFormsFromProject();
       setStatus('solved');
       updateCutLabels();
       renderLegend();
@@ -1083,6 +1167,7 @@
       renderAllSections();
       render3D();
     } catch (err) {
+      if (request !== state.requestVersion) return;
       showError('SOLVE_REQUEST_ERROR', err.message || 'Network or decode failure');
       setStatus('error');
     }
@@ -2007,6 +2092,8 @@
           showError('INVALID_PROJECT', 'Imported project JSON is missing required top-level fields.');
           return;
         }
+        ++state.requestVersion;
+        state.replaySelection = null;
         state.project = parsed;
         if (!state.project.landscape.boundary) state.project.landscape.boundary = 'open';
         syncFormsFromProject();
@@ -2021,7 +2108,7 @@
 
   function exportVtkStructuredPoints() {
     const sol = state.solution;
-    if (!sol) return;
+    if (!canExportFull()) return;
     const ex = sol.extents;
     const vol = sol.arrays.volume;
     const blk = sol.arrays.blocks;
@@ -2068,7 +2155,7 @@
 
   function exportBudgetJson() {
     const sol = state.solution;
-    if (!sol) return;
+    if (!canExportFull()) return;
     const report = {
       exportedAt: new Date().toISOString(),
       projectName: sol.project.name,
@@ -2099,15 +2186,29 @@
 
     dom.btnDismissError.addEventListener('click', clearError);
     dom.btnSolve.addEventListener('click', solveCurrentProject);
+    dom.btnFullStage.addEventListener('click', solveCurrentProject);
+    dom.replaySlider.addEventListener('input', () => {
+      if (!state.project) return;
+      const stage = replayStage(state.project, Number(dom.replaySlider.value));
+      dom.replaySlider.setAttribute('aria-valuetext', stage.label);
+      dom.replayLabel.textContent = stage.label;
+    });
+    dom.replaySlider.addEventListener('change', () => solveStage(Number(dom.replaySlider.value)));
     dom.btnExample.addEventListener('click', loadExample);
     dom.btnBlank.addEventListener('click', () => {
       clearError();
+      ++state.requestVersion;
       state.project = makeBlankProject();
       state.solution = null;
       state.solvedSignature = '';
+      state.replaySelection = null;
+      state.displayedStage = null;
       syncFormsFromProject();
       setStatus('stale');
       renderPickPanel();
+      renderLegend();
+      renderBudgetPanel();
+      dom.solveMeta.textContent = '';
       renderAllSections();
       render3D();
     });

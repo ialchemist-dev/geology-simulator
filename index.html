@@ -215,6 +215,15 @@
           </div>
         </div>
 
+        <section class="replay-panel" aria-labelledby="stage-heading">
+          <div class="replay-header">
+            <h3 id="stage-heading">Model stages</h3>
+            <button id="btn-full-stage" class="btn btn-small" type="button" disabled>Back to Full Model</button>
+          </div>
+          <label for="rng-replay" class="replay-label">Preview stage: <strong id="lbl-replay">Full model</strong></label>
+          <input id="rng-replay" type="range" min="0" max="1" step="1" value="1" aria-label="Model stage" aria-describedby="replay-state" disabled>
+          <div id="replay-state" class="replay-state" role="status" aria-live="polite">Open a project to explore its stages.</div>
+        </section>
         <div class="canvas-3d-wrap">
           <canvas id="canvas-3d" width="900" height="460" aria-label="Interactive 3D geological volume viewport"></canvas>
           <div id="hud-3d" class="hud-overlay">Drag to orbit &middot; Wheel to zoom &middot; X=Red Y=Green Z=Blue (up)</div>

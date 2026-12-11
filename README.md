@@ -10,6 +10,11 @@ An interactive, quantitative, zero-dependency 3D geological model-generation sim
   - Not field-calibrated; makes no production or subsurface engineering claims.
   - Landscape evolution (`landscape.cjs`) is a simplified D8 stream-power incision + metric-scaled solid-settling law (porosity `0`), **not** Landlab SPACE equivalence.
 
+## Current `main` vs. In-Progress Development
+- **Shipped on `main` today**: Interactive synthetic 3D kinematic forward workbench (`structure.cjs`, `landscape.cjs`, `model.cjs`, `server.cjs`, browser UI) with editable basal horizons, stratigraphic layers, ordered folds/faults (including prescribed along-strike vertical throw profiles), sequential stage preview, deterministic D8 stream-power erosion + solid-settling heightfield coupling, XYZ cuts and exploded-strata inspection, Project JSON v1 save/open, and Legacy VTK `STRUCTURED_POINTS` + budget export.
+- **In progress (separate track, not yet shipped on `main`)**: Observation-conditioned workflow for **real-image / georeferenced terrain -> automated geological time simulation -> side-by-side replay**. Real-terrain ingestion, automated timeline/parameter optimization, and target-vs-simulation replay are **not** part of `main` today; benchmark evaluations and demo packages will be shared separately under review once independently verified.
+- **Roadmap, scientific limits & reproducibility**: See [docs/ROADMAP.md](docs/ROADMAP.md) for the concise roadmap, model limitations (including grid sensitivity and inverse non-uniqueness), and reproducibility expectations covering public data, licensing/attribution, physics timelines, optimizers, held-out evidence, and video.
+
 ## Architecture (Multi-File Local App)
 - `structure.cjs` — Analytic 3D kinematic structure kernel (`fold`, `planarFault`, `listricFault`, piecewise-linear basal horizon, exact forward/pullback maps, schema v1 validator). See `contract.md`.
 - `landscape.cjs` — Deterministic 2D D8 surface-process module with adaptive substepping and independent solid-volume mass-balance accounting. See `landscape-method.md`.
@@ -59,14 +64,22 @@ node --test
 - **Surface-process routing & analytic benchmarks**: Exact metric D8 distances on non-square (`dx !== dy`) grids, flat-surface invariance, analytic sloping-plane stream-power incision, independent mass-balance residual audit (`finalIncisedM3 - (finalStoredSedimentM3 + boundaryExportM3)`), and `dt`/`dx` refinement convergence.
 - **Surface-to-volume coupling**: Bracket/bisect surface precision (`dz / 2^17`), explicit clipping/hole reporting, and preservation of internal air pockets below bedrock overhangs.
 
-## Explicit Out-of-Scope & Future Options (Not Shipped)
-- **Out of scope**:
-  - Field validation or site-specific geological calibration.
-  - Conditioning to borehole logs, outcrop dip measurements, or seismic horizons.
+## Explicit Out-of-Scope & Unshipped Directions
+- **Not claimed or shipped on `main`**:
+  - Field validation, site-specific geological calibration, subsurface drilling/engineering accuracy, or hazard forecasting.
+  - Real-image / georeferenced DEM conditioning, borehole/outcrop/seismic fitting, automated inverse timeline optimization, or side-by-side target-vs-simulation replay (tracked separately in [docs/ROADMAP.md](docs/ROADMAP.md) and gated on independent verification).
   - Finite fault tip propagation, elastic/plastic stress-balanced restoration, or hydrodynamic shallow-water flow.
-- **Future optional directions (not shipped or installed)**:
-  - **GemPy**: Implicit 3D geological modeling conditioned on structural observations.
+- **External reference concepts (not shipped, installed, or implying equivalence/endorsement)**:
+  - **GemPy** / **LoopStructural**: Implicit 3D geological modeling conditioned on structural observations.
   - **Landlab SPACE**: Coupled stream-power incision and alluvial/bedrock sediment transport modeling.
+
+## Documentation Map
+- [docs/ROADMAP.md](docs/ROADMAP.md) — Current `main` vs. in-progress georeferenced simulation/replay track, scientific limits, and reproducibility gates.
+- [docs/GEOLOGY-VALIDATION.md](docs/GEOLOGY-VALIDATION.md) — Implemented kinematic/surface controls, analytical gates, and claim limits.
+- [docs/LANDSCAPE-REFINEMENT.md](docs/LANDSCAPE-REFINEMENT.md) — Fixed-domain D8 grid-refinement and timestep diagnostic.
+- [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) — Reproducible blank-project synthetic authoring and VTK verification sheet.
+- [docs/PROGRAM.md](docs/PROGRAM.md) — Engineering roles, milestones, and release gates.
+- [contract.md](contract.md), [landscape-method.md](landscape-method.md), [api.md](api.md) — Module and HTTP contracts.
 
 ## Public Attribution References
 Cited for conceptual attribution and deterministic comparison only (never installed or depended on):

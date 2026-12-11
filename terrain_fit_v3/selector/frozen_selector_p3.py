@@ -1,5 +1,5 @@
 """
-Phase-3 Site-Agnostic Frozen FIT-Only Automatic Model Selector (`v3.0`).
+Phase-3 Site-Agnostic Frozen FIT-Only Automatic Model Selector (`v3.2`).
 
 Strict Scientific & Anti-Leakage Guarantees:
   1. Immediate poisoning on entry: every pixel outside `fit_mask` is overwritten to `NaN`
@@ -8,7 +8,8 @@ Strict Scientific & Anti-Leakage Guarantees:
   2. 100% site-agnostic physical mechanism families (`M0`, `M1_CURVED`, `M1_CAPROCK`,
      `M3_MONOCLINE`, `M4_IMFD_OBLIQUE_FAN`, `M5_DIPPING_IMFD`, `M6_ASYMMETRIC_FAULT_RANGE`)
      with zero-centered Bayesian Gaussian MAP priors (`lambda_prior = 0.015`) on
-     along-strike extrapolation gradients and scale-invariant multiplicative Occam parsimony.
+     along-strike extrapolation gradients, rotation-invariant 4-direction corduroy guard
+     (`0/45/90/135 deg`), and scale-invariant multiplicative Occam parsimony.
   3. 3-seed FIT-consensus selection (`seeds = (101, 202, 303)`) ranking candidate mechanism
      families strictly by median `J_p3` inside FIT-55% and reporting full 3-seed spread.
   4. Zero hardcoded local paths, zero target DEM injection, zero geometric morphing.
@@ -37,7 +38,7 @@ from space_wrapper import (  # noqa: E402
     compute_d8_acc_fast,
 )
 
-SELECTOR_VERSION = "3.1.0-p3-site-agnostic"
+SELECTOR_VERSION = "3.2.0-p3-site-agnostic"
 LAMBDA_PRIOR = 0.015
 
 
@@ -86,6 +87,70 @@ def _compute_1d_ns_washboard(z_2d: np.ndarray, dy: float) -> float:
     lo_m = max(100.0, 3.0 * dy)
     hi_m = max(280.0, 9.0 * dy)
     return float(np.sum(pwr[(lam >= lo_m) & (lam <= hi_m)]) / tot)
+
+
+def _corduroy_2d_sectors(z_2d: np.ndarray, dx: float, dy: float):
+    """
+    4-direction rotation-invariant 2D FFT corduroy sector powers on eastern 2/3 backslope/plateau
+    across spatial wavelengths [max(100, 2.5*h), max(360, 10*h)] m:
+      k=0:   0 deg wavevector (N-S stripes)
+      k=1:  45 deg wavevector (NW-SE diagonal corduroy)
+      k=2:  90 deg wavevector (E-W washboard)
+      k=3: 135 deg wavevector (NE-SW diagonal corduroy)
+    """
+    ny, nx = z_2d.shape
+    if ny < 6 or nx < 9:
+        return np.zeros(4, dtype=np.float64), 1e-12, 1.0
+    sub = z_2d[:, nx // 3 :]
+    sy, sx = sub.shape
+    h = max(dx, dy)
+    yy, xx = np.meshgrid(np.arange(sy, dtype=np.float64), np.arange(sx, dtype=np.float64), indexing="ij")
+    A = np.column_stack([np.ones(sy * sx), xx.ravel(), yy.ravel()])
+    c, *_ = np.linalg.lstsq(A, sub.ravel(), rcond=None)
+    detr = sub - (c[0] + c[1] * xx + c[2] * yy)
+    win = np.outer(np.hanning(sy), np.hanning(sx))
+    wnorm = float(np.sum(win ** 2))
+    F = np.fft.rfft2(detr * win)
+    P = np.abs(F) ** 2
+    fy = np.fft.fftfreq(sy, d=dy)[:, None]
+    fx = np.fft.rfftfreq(sx, d=dx)[None, :]
+    fr = np.hypot(fx, fy)
+    valid = fr > 0.0
+    tot = float(np.sum(P[valid]))
+    lam = np.where(valid, 1.0 / np.maximum(fr, 1e-12), np.inf)
+    lo_m = max(100.0, 2.5 * h)
+    hi_m = max(360.0, 10.0 * h)
+    in_band = valid & (lam >= lo_m) & (lam <= hi_m)
+    ang = np.degrees(np.arctan2(fy, fx)) % 180.0
+    p_sec = np.zeros(4, dtype=np.float64)
+    for k, ctr in enumerate((0.0, 45.0, 90.0, 135.0)):
+        d_ang = np.abs(((ang - ctr + 90.0) % 180.0) - 90.0)
+        m = in_band & (d_ang <= 22.5)
+        p_sec[k] = float(np.sum(P[m])) if np.any(m) else 0.0
+    return p_sec, max(1e-12, tot), 0.5 * (sy * sx) * wnorm
+
+
+def _compute_4dir_corduroy_ratio(
+    obs_2d: np.ndarray,
+    sim_2d: np.ndarray,
+    dx: float,
+    dy: float,
+    R_fit=None,
+) -> float:
+    """
+    Rotation-invariant maximum striping ratio across 0/45/90/135 deg 2D FFT sectors plus 1D N-S washboard,
+    with a gentle relief-scaled floor (`1.5%` of R_fit) so flat caprock benches are never falsely penalized.
+    """
+    r_ref = float(R_fit) if R_fit is not None else max(30.0, float(np.max(obs_2d) - np.min(obs_2d)))
+    po, to, pscale = _corduroy_2d_sectors(obs_2d, dx, dy)
+    ps, ts, _ = _corduroy_2d_sectors(sim_2d, dx, dy)
+    rms_floor = max(1.0, 0.015 * r_ref)
+    tot_floor = pscale * (rms_floor ** 2)
+    fo = np.maximum(0.04, po / to)
+    fs = ps / max(ts, tot_floor)
+    wb_2d = float(np.max(fs / fo))
+    wb_1d = float(_compute_1d_ns_washboard(sim_2d, dy) / max(0.03, _compute_1d_ns_washboard(obs_2d, dy)))
+    return float(max(wb_2d, wb_1d))
 
 
 class FitDetailTarget:
@@ -192,8 +257,38 @@ class FitDetailTarget:
         self.hyp_obs = np.quantile(self.obs_m, self.q_grid)
         self.wb_obs = max(0.03, _compute_1d_ns_washboard(self.obs_filled, dy))
 
-        # 2D radial PSD geometry on FIT block (4 octave bins in local [max(60,2h), max(250,6h)] m)
+        # Precompute 4-direction rotation-invariant 2D corduroy geometry on eastern 2/3 of FIT block
         nry, nrx = self.obs_filled.shape
+        self._wb_c0 = nrx // 3
+        wb_sub_o = self.obs_filled[:, self._wb_c0 :]
+        wsy, wsx = wb_sub_o.shape
+        self._wb_has_2d = (wsy >= 6 and wsx >= 6)
+        if self._wb_has_2d:
+            wyy, wxx = np.meshgrid(np.arange(wsy, dtype=np.float64), np.arange(wsx, dtype=np.float64), indexing="ij")
+            wA = np.column_stack([np.ones(wsy * wsx), wxx.ravel(), wyy.ravel()])
+            self._wb_pinv = np.linalg.pinv(wA)
+            self._wb_xx = wxx
+            self._wb_yy = wyy
+            self._wb_win = np.outer(np.hanning(wsy), np.hanning(wsx))
+            self._wb_pscale = 0.5 * (wsy * wsx) * float(np.sum(self._wb_win ** 2))
+            self._wb_tot_floor = self._wb_pscale * (max(1.0, 0.015 * self.R_fit) ** 2)
+            wfy = np.fft.fftfreq(wsy, d=dy)[:, None]
+            wfx = np.fft.rfftfreq(wsx, d=dx)[None, :]
+            wfr = np.hypot(wfx, wfy)
+            self._wb_valid = wfr > 0.0
+            wlam = np.where(self._wb_valid, 1.0 / np.maximum(wfr, 1e-12), np.inf)
+            wband = self._wb_valid & (wlam >= max(100.0, 2.5 * h)) & (wlam <= max(360.0, 10.0 * h))
+            wang = np.degrees(np.arctan2(wfy, wfx)) % 180.0
+            self._wb_sec_masks = []
+            for ctr in (0.0, 45.0, 90.0, 135.0):
+                d_ang = np.abs(((wang - ctr + 90.0) % 180.0) - 90.0)
+                self._wb_sec_masks.append(wband & (d_ang <= 22.5))
+            po_s, to_s = self._eval_wb_2d_sectors(self.obs_filled)
+            self._wb_obs_4dir = np.maximum(0.04, po_s / max(1e-12, to_s))
+        else:
+            self._wb_obs_4dir = np.full(4, 0.04, dtype=np.float64)
+
+        # 2D radial PSD geometry on FIT block (4 octave bins in local [max(60,2h), max(250,6h)] m)
         yy, xx = np.meshgrid(np.arange(nry, dtype=np.float64), np.arange(nrx, dtype=np.float64), indexing="ij")
         self._psd_A = np.column_stack([np.ones(nry * nrx), xx.ravel(), yy.ravel()])
         self._psd_pinv = np.linalg.pinv(self._psd_A)
@@ -222,6 +317,15 @@ class FitDetailTarget:
             if np.any(mb):
                 self._psd_masks.append(mb)
                 self._psd_obs_bins.append(max(1e-6, float(np.mean(p_o[mb]))))
+
+    def _eval_wb_2d_sectors(self, z_blk: np.ndarray):
+        sub = z_blk[:, self._wb_c0 :]
+        c = self._wb_pinv @ sub.ravel()
+        detr = sub - (c[0] + c[1] * self._wb_xx + c[2] * self._wb_yy)
+        P = np.abs(np.fft.rfft2(detr * self._wb_win)) ** 2
+        tot = max(1e-12, float(np.sum(P[self._wb_valid])))
+        p_sec = np.array([float(np.sum(P[m])) if np.any(m) else 0.0 for m in self._wb_sec_masks], dtype=np.float64)
+        return p_sec, tot
 
     def _compute_psd2d(self, z_blk: np.ndarray) -> np.ndarray:
         c = self._psd_pinv @ z_blk.ravel()
@@ -387,10 +491,16 @@ class FitDetailTarget:
 
         L_hyp = float(np.mean(np.abs(np.quantile(sim_m, self.q_grid) - self.hyp_obs))) / self.R_fit
 
-        # Active 1D N-S washboard spectral penalty
-        wb_s = _compute_1d_ns_washboard(sim_blk, self.dy)
-        wb_ratio = float(wb_s / self.wb_obs)
-        L_spec = max(0.0, wb_ratio - 1.25) ** 1.5
+        # Active 4-direction rotation-invariant corduroy + 1D N-S washboard guard (strictly FIT-55%!)
+        wb_1d_ratio = float(_compute_1d_ns_washboard(sim_blk, self.dy) / self.wb_obs)
+        if self._wb_has_2d:
+            ps_4, ts_4 = self._eval_wb_2d_sectors(sim_blk)
+            fs_4 = ps_4 / max(ts_4, self._wb_tot_floor)
+            wb_2d_ratio = float(np.max(fs_4 / self._wb_obs_4dir))
+        else:
+            wb_2d_ratio = 0.0
+        wb_ratio = float(max(wb_1d_ratio, wb_2d_ratio))
+        L_spec = float(min(4.0, max(0.0, wb_ratio - 1.25) ** 1.5))
 
         # Symmetric 60-250 m local 2D PSD fidelity + explicit excess-roughness guard + flat-bench fidelity (strictly FIT-55%!)
         if self._psd_masks:
@@ -451,6 +561,8 @@ class FitDetailTarget:
             "L_psd_excess": round(L_psd_excess, 5),
             "L_spec": round(L_spec, 5),
             "wb_ratio": round(wb_ratio, 4),
+            "wb_2d_4dir": round(wb_2d_ratio, 4),
+            "wb_1d_ns": round(wb_1d_ratio, 4),
         }
 
 
@@ -578,7 +690,7 @@ def get_model_spec(model_name: str, target: FitDetailTarget, domain_class: str, 
             (38.0, 76.0),
             (-0.25, 0.25),
             (-0.02, 0.04),
-            (0.0, 0.18),
+            (0.0, 0.10),
         ]
 
         def unpack(u, nx, ny, dx, dy, n_steps):
@@ -637,7 +749,7 @@ def get_model_spec(model_name: str, target: FitDetailTarget, domain_class: str, 
             (-0.02, 0.02),
             (-0.045, 0.045),
             (-7.0, -5.6),       # Decoupled K_hard1 in [1e-7, 2.5e-6]
-            (1.18, 2.60),       # R_soft = K_soft/K_hard1 in [15, 400]
+            (1.08, 2.08),       # Stabilized R_soft = K_soft/K_hard1 in [12, 120]
             (3.4, 4.9),
             (-2.4, -1.45),
             (0.68, 1.15),
@@ -649,7 +761,7 @@ def get_model_spec(model_name: str, target: FitDetailTarget, domain_class: str, 
             (-0.22, 0.22),
             (-8.0, 28.0),
             (45.0, 155.0),
-            (0.0, 0.18),
+            (0.0, 0.10),
         ]
 
         def unpack(u, nx, ny, dx, dy, n_steps):
@@ -687,7 +799,7 @@ def get_model_spec(model_name: str, target: FitDetailTarget, domain_class: str, 
             c.lith_mode = 2
             c.lith_log_blend = 1
             c.cliff_diff_enable = 1
-            c.S_cliff = 1.65
+            c.S_cliff = 1.30
             c.cliff_D_gamma = 0.25
             c.lith_K_ratio = max(1e-4, K_hard1 / max(1e-12, c.K_r))
             c.lith_z_mid = -lith_top_rel - 0.5 * lith_thick
@@ -742,7 +854,7 @@ def get_model_spec(model_name: str, target: FitDetailTarget, domain_class: str, 
             (max(80.0, 0.04 * Lx), min(1200.0, 0.35 * Lx)),
             (-0.25, 0.25),
             (-0.02, 0.04),
-            (0.0, 0.18),
+            (0.0, 0.10),
         ]
 
         def unpack(u, nx, ny, dx, dy, n_steps):
@@ -788,14 +900,14 @@ def get_model_spec(model_name: str, target: FitDetailTarget, domain_class: str, 
         return names, bounds, unpack
 
     if model_name == "M5_DIPPING_IMFD":
-        # 4-layer dipping cuesta stratigraphy (k = 22, dimensionless lith2_frac relative to Lx * sin(dip)!)
+        # 4-layer dipping cuesta stratigraphy (k = 21; natural lith2_thick = 0.40 * lith_thick!)
         W_lo = max(200.0, 0.90 * R_fit)
         W_hi = min(1400.0, 4.20 * R_fit)
         names = [
             "sx", "sy", "log10_Khard1", "log10_Rsoft", "log10_Vs", "log10_Ac", "log10_D",
             "S_crit", "mfd_p", "log10_Atrans", "W_tot", "lith_exhumed_z", "lith_thick",
             "lith_dip_deg", "lith_strike_deg", "lith_kappa", "lith_plunge_deg",
-            "lith_x0_frac", "lith2_frac", "lith2_thick", "joint_amp", "joint_angle_deg",
+            "lith_x0_frac", "lith2_frac", "joint_amp", "joint_angle_deg",
         ]
         bounds = [
             (0.004, 0.055),
@@ -817,8 +929,7 @@ def get_model_spec(model_name: str, target: FitDetailTarget, domain_class: str, 
             (-8.0, 8.0),        # Angular plunge [deg], sigma_plunge = 2.5 deg!
             (0.06, 0.55),       # Unclamped site-agnostic reference x0!
             (0.25, 0.65),       # Physical 2nd-bed spacing fraction of Lx*sin(dip) -> outcrops on interior dip-slope!
-            (20.0, 90.0),
-            (0.0, 0.18),
+            (0.0, 0.12),
             (0.0, 90.0),
         ]
 
@@ -863,10 +974,10 @@ def get_model_spec(model_name: str, target: FitDetailTarget, domain_class: str, 
             c.lith_x0_m = float(u[17]) * Lx
             lith2_frac = float(u[18])
             c.lith2_z_offset = lith2_frac * Lx * math.sin(math.radians(c.lith_dip_deg))
-            c.lith2_thick = float(u[19])
-            c.lith2_K_ratio = min(0.5, 1.4 * c.lith_K_ratio)
-            c.joint_amp = float(u[20])
-            c.joint_angle_deg = float(u[21])
+            c.lith2_thick = 0.40 * c.lith_thick
+            c.lith2_K_ratio = min(0.5, 2.0 * c.lith_K_ratio)
+            c.joint_amp = float(u[19])
+            c.joint_angle_deg = float(u[20])
             c.joint_lambda_m = 160.0
             c.joint_seed = int(fixed_seed)
             p = {
@@ -894,11 +1005,11 @@ def get_model_spec(model_name: str, target: FitDetailTarget, domain_class: str, 
             "inflow_front_strike_deg", "log10_Linf", "in2_dy_m", "in2_ratio", "micro_rough_m",
         ]
         bounds = [
-            (0.002, 0.040),
+            (0.002, 0.024),     # Gentle piedmont basement slope (keeps fan genuinely depositional!)
             (-0.010, 0.010),
             (0.4, 5.0),
             (-6.5, -4.4),
-            (0.20, 1.15),       # V_settle in [1.6, 14.1]
+            (0.30, 1.15),       # V_settle in [2.0, 14.1]
             (3.6, 4.9),
             (-2.3, -1.45),
             (1.1, 2.2),
@@ -910,7 +1021,7 @@ def get_model_spec(model_name: str, target: FitDetailTarget, domain_class: str, 
             (6.0, 7.3),
             (-3.2, -1.0),
             (-25.0, 25.0),
-            (2.5, 4.0),         # L_inf in [316, 10000] m
+            (2.78, 3.60),       # L_inf in [600, 4000] m
             (0.20 * Ly, 0.90 * Ly),
             (0.0, 0.65),
             (0.0, 0.40),
@@ -1193,23 +1304,21 @@ def _build_soft_seeded_init(
         sig_n = max(0.03, std_phys / span[i])
         pop[k_slice, i] = np.clip(rng.normal(mu_n, sig_n, size=len(k_slice)), 0.01, 0.99)
 
+    # On closed-divide mountain ranges (M6), mid-elevation contours mix the western fault with the
+    # oblique eastern back-flank, so use 100% unbiased stratified Latin Hypercube (ZERO contour forcing!).
+    if model_name == "M6_ASYMMETRIC_FAULT_RANGE":
+        return pop
+
     s_all = np.arange(0, n_seed)
-    # 1. Soft-seed sy around FIT-only plateau slope center (0.0 on steep horsts!)
+    # 1. Soft-seed sy around FIT-only plateau slope center
     _seed_gauss(s_all, "sy", target.sy_prior_center, 0.005)
 
-    # 2. Soft-seed fault / monocline / cuesta / horst scarp position & strike strictly from FIT-55%
-    if model_name in ("M1_CURVED_FAULT", "M1_CAPROCK_FAULT", "M3_MONOCLINE", "M5_DIPPING_IMFD", "M6_ASYMMETRIC_FAULT_RANGE"):
+    # 2. Soft-seed single-scarp mechanisms strictly from FIT-55% observables
+    if model_name in ("M1_CURVED_FAULT", "M1_CAPROCK_FAULT", "M3_MONOCLINE", "M5_DIPPING_IMFD"):
         x_nm = "lith_x0_frac" if model_name == "M5_DIPPING_IMFD" else "x0_frac"
         st_nm = "lith_strike_deg" if model_name == "M5_DIPPING_IMFD" else "strike_deg"
-        if model_name == "M6_ASYMMETRIC_FAULT_RANGE":
-            half = max(2, n_seed // 2)
-            _seed_gauss(s_all[:half], x_nm, min(0.35, target.fit_scarp_x0_frac), 0.09)
-            _seed_gauss(s_all[:half], st_nm, target.fit_scarp_strike_deg, 15.0)
-            _seed_gauss(s_all[half:], x_nm, 0.20, 0.08)
-            _seed_gauss(s_all[half:], st_nm, 0.0, 12.0)
-        else:
-            _seed_gauss(s_all, x_nm, target.fit_scarp_x0_frac, 0.09)
-            _seed_gauss(s_all, st_nm, target.fit_scarp_strike_deg, 15.0)
+        _seed_gauss(s_all, x_nm, target.fit_scarp_x0_frac, 0.09)
+        _seed_gauss(s_all, st_nm, target.fit_scarp_strike_deg, 15.0)
         _seed_gauss(s_all, "W_tot", 1.05 * target.R_fit, 0.30 * target.R_fit)
         _seed_gauss(s_all, "g_y", 0.0, 0.07)
         _seed_gauss(s_all, "kappa_f", 0.0, 8.0e-5)
@@ -1217,16 +1326,16 @@ def _build_soft_seeded_init(
             _seed_gauss(s_all, "lith_top_rel", 4.0, 6.0)
             _seed_gauss(s_all, "lith_thick", 85.0, 25.0)
             _seed_gauss(s_all, "log10_Khard1", -6.4, 0.35)
-            _seed_gauss(s_all, "log10_Rsoft", 1.9, 0.35)
+            _seed_gauss(s_all, "log10_Rsoft", 1.65, 0.25)
         if model_name == "M5_DIPPING_IMFD":
             _seed_gauss(s_all, "lith_dip_deg", 16.0, 6.0)
             _seed_gauss(s_all, "lith_plunge_deg", 0.0, 2.0)
             _seed_gauss(s_all, "lith2_frac", 0.42, 0.12)
     elif model_name == "M4_IMFD_OBLIQUE_FAN":
         # Gentle braided alluvial fan physical seeding (still 70% full LHC!)
-        _seed_gauss(s_all, "sx", 0.014, 0.008)
-        _seed_gauss(s_all, "log10_Vs", 0.78, 0.22)        # V_settle ~ 3.5..10
-        _seed_gauss(s_all, "log10_Linf", 3.45, 0.35)      # L_inf ~ 1200..6000
+        _seed_gauss(s_all, "sx", 0.012, 0.005)
+        _seed_gauss(s_all, "log10_Vs", 0.80, 0.20)        # V_settle ~ 4..10
+        _seed_gauss(s_all, "log10_Linf", 3.25, 0.22)      # L_inf ~ 1000..3000 m
         _seed_gauss(s_all, "in2_ratio", 0.30, 0.14)
         _seed_gauss(s_all, "in1_y_frac", 0.38, 0.09)
         _seed_gauss(s_all, "log10_in1_betased", -2.55, 0.35)
@@ -1739,7 +1848,7 @@ def simulate_at_resolution(
         c.strike_deg = float(params["strike_deg"]); c.kappa_f = float(params["kappa_f"])
         c.dip_deg = 62.0; c.g_y = float(params["g_y"]); c.u_fw = 0.0
         lith_top_rel = float(params["lith_top_rel"]); lith_thick = float(params["lith_thick"])
-        c.lith_mode = 2; c.lith_log_blend = 1; c.cliff_diff_enable = 1; c.S_cliff = 1.65; c.cliff_D_gamma = 0.25
+        c.lith_mode = 2; c.lith_log_blend = 1; c.cliff_diff_enable = 1; c.S_cliff = 1.30; c.cliff_D_gamma = 0.25
         c.lith_K_ratio = max(1e-4, K_hard1 / max(1e-12, c.K_r))
         c.lith_z_mid = -lith_top_rel - 0.5 * lith_thick; c.lith_thick = lith_thick
         c.lith_dip_deg = 0.0; c.lith_strike_deg = 0.0; c.lith_kappa = 0.0; c.lith_plunge_y = 0.0
@@ -1771,8 +1880,8 @@ def simulate_at_resolution(
         c.lith_strike_deg = float(params["lith_strike_deg"]); c.lith_kappa = float(params["lith_kappa"])
         c.lith_plunge_y = 0.5 * Ly * math.tan(math.radians(float(params["lith_plunge_deg"])))
         c.lith_trans_w = 10.0; c.lith_x0_m = float(params["lith_x0_frac"]) * Lx
-        c.lith2_z_offset = float(params["lith2_z_offset"]); c.lith2_thick = float(params["lith2_thick"])
-        c.lith2_K_ratio = min(0.5, 1.4 * c.lith_K_ratio)
+        c.lith2_z_offset = float(params["lith2_z_offset"]); c.lith2_thick = float(params.get("lith2_thick", 0.40 * c.lith_thick))
+        c.lith2_K_ratio = min(0.5, 2.0 * c.lith_K_ratio)
         c.joint_amp = float(params["joint_amp"]); c.joint_angle_deg = float(params["joint_angle_deg"])
         c.joint_lambda_m = 160.0
     elif model_name == "M4_IMFD_OBLIQUE_FAN":

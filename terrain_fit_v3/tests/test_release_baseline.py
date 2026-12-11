@@ -502,6 +502,7 @@ def test_6_frozen_selector_p3_anti_leakage():
         verify_anti_leakage_bit_identical,
         FitDetailTarget,
         get_model_spec,
+        _compute_4dir_corduroy_ratio,
     )
     from space_wrapper import generate_fractal_noise
 
@@ -522,9 +523,38 @@ def test_6_frozen_selector_p3_anti_leakage():
     n_crv, _, _ = get_model_spec("M1_CURVED_FAULT", t_chk, "open_w", fixed_seed=101)
     assert len(n_cap) == 17 and len(n_crv) == 17, f"Expected 17==17 parity, got {len(n_cap)} vs {len(n_crv)}"
 
+    # T6b: 4-direction rotation-invariant corduroy guard MUST catch NW-SE & NE-SW diagonal zebra stripes
+    # while leaving clean fractal terrain and flat caprock benches unpenalized!
+    nx_d, ny_d, dx_d = 96, 48, 40.0
+    Xd, Yd = np.meshgrid((np.arange(nx_d) + 0.5) * dx_d, (np.arange(ny_d) + 0.5) * dx_d)
+    scarp_d = 1000.0 + 250.0 / (1.0 + np.exp(-(Xd - 700.0) / 70.0))
+    obs_d = scarp_d + 8.0 * generate_fractal_noise(nx_d, ny_d, dx_d, dx_d, seed=31)
+    sim_clean = scarp_d + 8.0 * generate_fractal_noise(nx_d, ny_d, dx_d, dx_d, seed=32)
+    sim_nwse = scarp_d + 12.0 * np.sin(2.0 * math.pi * (Xd + Yd) / (math.sqrt(2.0) * 260.0))
+    sim_nesw = scarp_d + 12.0 * np.sin(2.0 * math.pi * (Xd - Yd) / (math.sqrt(2.0) * 260.0))
+    sim_ew = scarp_d + 12.0 * np.sin(2.0 * math.pi * Yd / 240.0)
+    r_clean = _compute_4dir_corduroy_ratio(obs_d, sim_clean, dx_d, dx_d, R_fit=250.0)
+    r_nwse = _compute_4dir_corduroy_ratio(obs_d, sim_nwse, dx_d, dx_d, R_fit=250.0)
+    r_nesw = _compute_4dir_corduroy_ratio(obs_d, sim_nesw, dx_d, dx_d, R_fit=250.0)
+    r_ew = _compute_4dir_corduroy_ratio(obs_d, sim_ew, dx_d, dx_d, R_fit=250.0)
+    assert r_clean < 1.20, f"T6b false positive on clean terrain: {r_clean:.2f}"
+    assert r_nwse > 4.0 and r_nesw > 4.0 and r_ew > 4.0, (
+        f"T6b missed diagonal/EW corduroy: nwse={r_nwse:.2f}, nesw={r_nesw:.2f}, ew={r_ew:.2f}"
+    )
+    # Also confirm FitDetailTarget.evaluate_loss applies real L_spec > 0.5 to NW-SE stripes and 0.0 to clean
+    t_cord = FitDetailTarget(obs_d, dx_d, dx_d, 0, ny_d)
+    _, _, parts_clean = t_cord.evaluate_loss(sim_clean)
+    _, _, parts_nwse = t_cord.evaluate_loss(sim_nwse)
+    assert parts_clean["L_spec"] == 0.0 and parts_nwse["L_spec"] > 0.5, (
+        f"T6b evaluate_loss L_spec mismatch: clean={parts_clean}, nwse={parts_nwse}"
+    )
+
     chk = verify_anti_leakage_bit_identical(syn, fit_mask, dx, dy, "M1_CAPROCK_FAULT", "open_w", seed=101)
     assert chk["bitIdentical"], f"Anti-leakage check FAILED: {chk}"
-    print(f"[PASS] T6: frozen_selector_p3.py anti-leakage (0.0 bit-identical) & 17==17 DOF parity PASSED (sha={sha[:12]}...)")
+    print(
+        f"[PASS] T6+T6b: frozen_selector_p3.py anti-leakage (0.0 bit-identical), 17==17 parity & "
+        f"4-dir corduroy guard (clean={r_clean:.2f}, nwse={r_nwse:.1f}, nesw={r_nesw:.1f}) PASSED (sha={sha[:12]}...)"
+    )
 
 
 def main() -> int:

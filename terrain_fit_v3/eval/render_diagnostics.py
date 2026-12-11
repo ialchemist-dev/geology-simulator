@@ -155,9 +155,11 @@ def render_local_detail_sheet(
         f"FIT55={p_fit['rmse_m']:.1f}m  DEV20={p_dev['rmse_m']:.1f}m (R2={p_dev['r2']:+.3f})  "
         f"N25={p_n25['rmse_m']:.1f}m (R2={p_n25['r2']:+.3f})  W45={p_w45['rmse_m']:.1f}m (B1={p_w45['B1_rmse_m']:.1f}m)"
     )
+    ridge_short = "LobeDisp" if p_full.get("ridge_metric_mode") == "lobe_crown_axis" else "RidgeDisp"
+    ridge_lbl = "Lobe " if p_full.get("ridge_metric_mode") == "lobe_crown_axis" else "Ridge"
     title_l3 = (
         f"LOCAL DETAIL (FULL): Index={p_full['local_detail_index_0_100']:.1f}/100 | "
-        f"RidgeDisp={p_full['ridge_disp_m']:.0f}m (F1={p_full['ridge_f1_2cell']:.2f}) | "
+        f"{ridge_short}={p_full['ridge_disp_m']:.0f}m (F1={p_full['ridge_f1_2cell']:.2f}) | "
         f"ChanDisp={p_full['chan_disp_m']:.0f}m (F1={p_full['chan_f1_2cell']:.2f}, Dens={p_full['chan_density_ratio']:.2f}) | "
         f"SlopeQ90={p_full['slope_q90_ratio']:.2f} | PSD_loc={p_full['psd_local_ratio_60_250m']:.2f} | wb={p_full['wb_ratio']:.2f}"
     )
@@ -210,7 +212,7 @@ def render_local_detail_sheet(
     ax4.set_xlabel("East (km)"); ax4.set_ylabel("North (km)")
     ax4.text(
         0.03, 0.04,
-        f"Ridge: Navy=Obs, Red--=Sim ({p_full['ridge_disp_m']:.0f}m, F1={p_full['ridge_f1_2cell']:.2f})\n"
+        f"{ridge_lbl}: Navy=Obs, Red--=Sim ({p_full['ridge_disp_m']:.0f}m, F1={p_full['ridge_f1_2cell']:.2f})\n"
         f"Chan:  Cyan=Obs, Org--=Sim ({p_full['chan_disp_m']:.0f}m, F1={p_full['chan_f1_2cell']:.2f})",
         transform=ax4.transAxes, fontsize=7.2, color="#ffffff",
         bbox=dict(boxstyle="round,pad=0.25", facecolor="#0d1218", alpha=0.82, edgecolor="#4b5a69"),

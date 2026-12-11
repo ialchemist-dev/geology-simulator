@@ -383,6 +383,9 @@ struct SimConfig {
 
     // Phase-3 H4: Alluvial Fan Porous-Bed Water Transmission / Infiltration Loss (exact solid mass preserved!)
     double inflow_L_inf_m;      // >0: exponential water loss length scale L_inf [m] over H > 0 (0.0 = disabled)
+
+    // Phase-3 R2: Broad-shouldered convex asymmetric horst profile in M6 (0 = legacy linear wedge, 1 = convex P_horst)
+    int32_t range_convex_shoulder;
 };
 
 struct SimDiagnostics {
@@ -500,8 +503,21 @@ static void precompute_tectonics(const SimConfig& cfg, Workspace& ws) {
                 const double sig_E = 0.5 * (1.0 + std::tanh(s_E / east_w));
                 const double local_w_proj = std::max(200.0, (x_E - x_trace) * cos_strike);
                 const double frac_x = std::clamp(s_W / local_w_proj, 0.0, 1.0);
-                const double wedge = std::max(0.15, 1.0 + cfg.range_asym * (2.0 * frac_x - 1.0));
-                ws.tect_lin_rate[idx] = hw_shift + A_tot * sig_W * sig_E * wedge;
+                double horst_prof = 1.0;
+                if (cfg.range_convex_shoulder != 0) {
+                    // Broad-shouldered convex asymmetric horst profile (0 extra DOF, 0.0 m y-mirror invariant):
+                    // Keeps western frontal shoulder >= gamma_sh * A_tot (0.72) while peaking at 1.00 at xi_peak.
+                    const double xi_peak = std::clamp(0.50 + 0.40 * cfg.range_asym, 0.25, 0.85);
+                    constexpr double gamma_sh = 0.72;
+                    const double expo = std::log(0.5) / std::log(xi_peak);
+                    const double xi_tilde = (frac_x <= 0.0) ? 0.0
+                                          : ((frac_x >= 1.0) ? 1.0 : std::pow(frac_x, expo));
+                    const double s_sin = std::max(0.0, std::sin(kPi * xi_tilde));
+                    horst_prof = gamma_sh + (1.0 - gamma_sh) * std::pow(s_sin, 1.2);
+                } else {
+                    horst_prof = std::max(0.15, 1.0 + cfg.range_asym * (2.0 * frac_x - 1.0));
+                }
+                ws.tect_lin_rate[idx] = hw_shift + A_tot * sig_W * sig_E * horst_prof;
             }
         }
     }
@@ -1783,7 +1799,7 @@ static void eval_diffusion_res_and_jac(const SimConfig& cfg, double dt, const do
         }
     }
 
-    // Y-faces
+    // Y-faces (store per-face flux in unused ws.theta_bar and add (fD + (-fU)) pair for bitwise y-mirror symmetry!)
     for (int j = 0; j + 1 < ny; ++j) {
         const int row = j * nx;
         const int row_n = row + nx;
@@ -1793,6 +1809,7 @@ static void eval_diffusion_res_and_jac(const SimConfig& cfg, double dt, const do
             const bool out_a = dirichlet_outlet && ws.is_outlet[a];
             const bool out_b = dirichlet_outlet && ws.is_outlet[b];
             if (out_a && out_b) {
+                ws.theta_bar[a] = 0.0;
                 if (need_jac) ws.cy_face[a] = 0.0;
                 continue;
             }
@@ -1804,11 +1821,20 @@ static void eval_diffusion_res_and_jac(const SimConfig& cfg, double dt, const do
             roering_flux_and_jac(s_par, s_perp, D_ab, Sc_ab, alpha, is_linear, q_val, dq_val);
             const double flux_ab = q_val * dx * dt;
             step_diff_flux_m3 += std::abs(flux_ab);
-            if (!out_a) ws.dV_solid[a] -= flux_ab;
-            else step_hill_out_m3 -= flux_ab;
-            if (!out_b) ws.dV_solid[b] += flux_ab;
-            else step_hill_out_m3 += flux_ab;
+            ws.theta_bar[a] = flux_ab;
+            if (out_a) step_hill_out_m3 -= flux_ab;
+            if (out_b) step_hill_out_m3 += flux_ab;
             if (need_jac) ws.cy_face[a] = dq_val * geom_y;
+        }
+    }
+    for (int j = 0; j < ny; ++j) {
+        const int row = j * nx;
+        for (int i = 0; i < nx; ++i) {
+            const int idx = row + i;
+            if (dirichlet_outlet && ws.is_outlet[idx]) continue;
+            const double fD = (j > 0) ? ws.theta_bar[idx - nx] : 0.0;
+            const double fU = (j + 1 < ny) ? (-ws.theta_bar[idx]) : 0.0;
+            ws.dV_solid[idx] += (fD + fU);
         }
     }
 
@@ -1875,28 +1901,27 @@ static void step_hillslope_diffusion(const SimConfig& cfg, double dt, Workspace&
                     continue;
                 }
                 const double xi = x[idx];
-                double val = ws.diff_cap[idx] * xi;
+                double vx = 0.0;
                 if (i > 0) {
                     const double c = ws.cx_face[idx - 1];
-                    val += c * xi;
-                    if (!(dirichlet_outlet && ws.is_outlet[idx - 1])) val -= c * x[idx - 1];
+                    vx += c * xi;
+                    if (!(dirichlet_outlet && ws.is_outlet[idx - 1])) vx -= c * x[idx - 1];
                 }
                 if (i + 1 < nx) {
                     const double c = ws.cx_face[idx];
-                    val += c * xi;
-                    if (!(dirichlet_outlet && ws.is_outlet[idx + 1])) val -= c * x[idx + 1];
+                    vx += c * xi;
+                    if (!(dirichlet_outlet && ws.is_outlet[idx + 1])) vx -= c * x[idx + 1];
                 }
+                double vy_d = 0.0, vy_u = 0.0;
                 if (j > 0) {
                     const double c = ws.cy_face[idx - nx];
-                    val += c * xi;
-                    if (!(dirichlet_outlet && ws.is_outlet[idx - nx])) val -= c * x[idx - nx];
+                    vy_d = c * xi - ((dirichlet_outlet && ws.is_outlet[idx - nx]) ? 0.0 : c * x[idx - nx]);
                 }
                 if (j + 1 < ny) {
                     const double c = ws.cy_face[idx];
-                    val += c * xi;
-                    if (!(dirichlet_outlet && ws.is_outlet[idx + nx])) val -= c * x[idx + nx];
+                    vy_u = c * xi - ((dirichlet_outlet && ws.is_outlet[idx + nx]) ? 0.0 : c * x[idx + nx]);
                 }
-                y[idx] = val;
+                y[idx] = (ws.diff_cap[idx] * xi + vx) + (vy_d + vy_u);
             }
         }
     };
@@ -1949,11 +1974,11 @@ static void step_hillslope_diffusion(const SimConfig& cfg, double dt, Workspace&
                         ws.cg_invD[idx] = 1.0;
                         continue;
                     }
-                    double diag = ws.diff_cap[idx];
-                    if (i > 0) diag += ws.cx_face[idx - 1];
-                    if (i + 1 < nx) diag += ws.cx_face[idx];
-                    if (j > 0) diag += ws.cy_face[idx - nx];
-                    if (j + 1 < ny) diag += ws.cy_face[idx];
+                    const double cL = (i > 0) ? ws.cx_face[idx - 1] : 0.0;
+                    const double cR = (i + 1 < nx) ? ws.cx_face[idx] : 0.0;
+                    const double cD = (j > 0) ? ws.cy_face[idx - nx] : 0.0;
+                    const double cU = (j + 1 < ny) ? ws.cy_face[idx] : 0.0;
+                    const double diag = (ws.diff_cap[idx] + (cL + cR)) + (cD + cU);
                     ws.cg_invD[idx] = 1.0 / diag;
                 }
             }
@@ -2102,12 +2127,14 @@ int32_t run_space_lem(const SimConfig* cfg_ptr,
             }
         }
         // Optional dam-free hanging-wall-only initial along-strike tilt (applied to ALL cells incl. outlets!)
+        // Uses compact C^1 smoothstep strictly 0.0 on uplifted footwall (s >= hw_w) so footwall has 0.0 m tilt!
         if (std::abs(cfg.sy_hw) > 1e-12 && (cfg.mech_id == 1 || cfg.mech_id == 2 || cfg.mech_id == 3)) {
             const double strike_rad = cfg.strike_deg * (kPi / 180.0);
             const double tan_strike = std::tan(strike_rad);
             const double cos_strike = std::cos(strike_rad);
             const double facing = (cfg.facing >= 0.0) ? 1.0 : -1.0;
             const double y_mid = 0.5 * Ly;
+            const double hw_w = std::max(1.5 * cfg.dx, 60.0);
             for (int j = 0; j < ny; ++j) {
                 const double y = (j + 0.5) * cfg.dy;
                 const double dy_c = y - y_mid;
@@ -2115,7 +2142,13 @@ int32_t run_space_lem(const SimConfig* cfg_ptr,
                 for (int i = 0; i < nx; ++i) {
                     const double x = (i + 0.5) * cfg.dx;
                     const double s = facing * (x - x_trace) * cos_strike;
-                    const double hw_mask = 0.5 * (1.0 - std::tanh(s / 80.0));
+                    double hw_mask = 0.0;
+                    if (s <= -hw_w) {
+                        hw_mask = 1.0;
+                    } else if (s < hw_w) {
+                        const double u = (s + hw_w) / (2.0 * hw_w);
+                        hw_mask = 1.0 - u * u * (3.0 - 2.0 * u);
+                    }
                     ws.R[j * nx + i] += hw_mask * cfg.sy_hw * dy_c;
                 }
             }

@@ -86,10 +86,17 @@ def _fit_simple_baselines(obs: np.ndarray, fit_mask: np.ndarray, dx: float, dy: 
     return b0_surf, b1_surf
 
 
-def _extract_ridge_mask(z_2d: np.ndarray, acc_cells: np.ndarray, dx: float, dy: float, interior_mask: np.ndarray) -> np.ndarray:
+def _extract_ridge_mask(
+    z_2d: np.ndarray,
+    acc_cells: np.ndarray,
+    dx: float,
+    dy: float,
+    interior_mask: np.ndarray,
+    relief_ref: float = 0.0,
+) -> np.ndarray:
     """
-    Extract principal ridgelines strictly independently on a DEM using multi-scale positive TPI
-    plus low-accumulation divide criterion (top 8% divide score on valid interior).
+    Extract principal ridgelines strictly independently on a DEM using multi-scale positive TPI,
+    a physical prominence floor (`max(2.5 m, 0.015 * relief)`), and ridge-normal NMS (Lindeberg/Eberly).
     """
     h = max(dx, dy)
     sig1 = max(1.2, max(90.0, 2.2 * h) / h)
@@ -130,14 +137,61 @@ def _extract_ridge_mask(z_2d: np.ndarray, acc_cells: np.ndarray, dx: float, dy: 
     s_minus = ndimage.map_coordinates(ss, [np.clip(jj - vy, 0, ny - 1), np.clip(ii - vx, 0, nx - 1)], order=1, mode="nearest")
     is_crest = (ss >= s_plus) & (ss >= s_minus) & (lam_min < 0.0)
 
+    # Physical prominence floor prevents sub-meter micro-noise from being misclassified as bedrock ridges
+    prom_floor = max(2.5, 0.015 * float(relief_ref)) if relief_ref > 50.0 else 0.0
     thr = float(np.quantile(ss[divide_ok], 0.80))
-    ridge = divide_ok & is_crest & (ss >= thr) & (tpi1 > 0.0)
+    ridge = divide_ok & is_crest & (ss >= thr) & (tpi1 >= prom_floor)
+    if np.sum(ridge) < 5:
+        ridge = divide_ok & is_crest & (ss >= thr) & (tpi1 > 0.0)
     if np.sum(ridge) < 5:
         thr2 = float(np.quantile(ss[interior_mask], 0.88))
         ridge = interior_mask & is_crest & (ss >= thr2)
     if np.sum(ridge) < 5:
         ridge = interior_mask & (ss >= float(np.quantile(ss[interior_mask], 0.94)))
     return ridge
+
+
+def _extract_fan_lobe_crown_mask(z_2d: np.ndarray, valid_mask: np.ndarray) -> np.ndarray:
+    """
+    For gentle unfaulted alluvial fans (`slope_q90_obs < 0.18`), extract the cross-fan convex
+    lobe-crown axis `argmax_y z_smooth(y, x)` across each valid E-W column transect.
+    """
+    ny, nx = z_2d.shape
+    z_sm = ndimage.gaussian_filter(z_2d, sigma=(1.5, 1.0), mode="nearest")
+    lobe = np.zeros((ny, nx), dtype=bool)
+    for i in range(1, max(2, nx - 1)):
+        col_rows = np.where(valid_mask[:, i])[0]
+        if len(col_rows) < 6:
+            continue
+        vals = z_sm[col_rows, i]
+        j_best = int(col_rows[int(np.argmax(vals))])
+        lobe[j_best, i] = True
+    return lobe
+
+
+def _fan_lobe_crown_metrics(obs_f: np.ndarray, sim_f: np.ndarray, mask: np.ndarray, dy: float, tol_cells: float = 2.0):
+    """
+    Mean N-S cross-fan lobe-crown axis displacement D_lobe [m] and +/-tol_cells agreement fraction
+    between observed and simulated cross-fan convex crowns per E-W column transect.
+    """
+    ny, nx = obs_f.shape
+    o_sm = ndimage.gaussian_filter(obs_f, sigma=(1.5, 1.0), mode="nearest")
+    s_sm = ndimage.gaussian_filter(sim_f, sigma=(1.5, 1.0), mode="nearest")
+    diffs_m = []
+    for i in range(1, max(2, nx - 1)):
+        rows = np.where(mask[:, i])[0]
+        if len(rows) < 6:
+            continue
+        jo = int(rows[int(np.argmax(o_sm[rows, i]))])
+        js = int(rows[int(np.argmax(s_sm[rows, i]))])
+        diffs_m.append(abs(js - jo) * dy)
+    if not diffs_m:
+        return 0.0, 1.0, 1.0, 1.0
+    d_arr = np.asarray(diffs_m, dtype=np.float64)
+    d_lobe = float(np.mean(d_arr))
+    tol_m = tol_cells * dy
+    agree = float(np.mean(d_arr <= tol_m + 1e-9))
+    return d_lobe, agree, agree, agree
 
 
 def _extract_channel_mask(acc_cells: np.ndarray, dx: float, dy: float, interior_mask: np.ndarray, area_thresh_m2: float) -> np.ndarray:
@@ -300,6 +354,7 @@ def _eval_block_detail(
     dx: float,
     dy: float,
     row_slice=None,
+    is_gentle_fan_domain: bool = False,
 ):
     """Compute elevation, baseline, ridge, channel, cliff/bench, and spectral detail metrics on `mask`."""
     ny, nx = obs_f.shape
@@ -319,8 +374,13 @@ def _eval_block_detail(
     relief_obs = float(np.max(o) - np.min(o))
     relief_sim = float(np.max(s) - np.min(s))
 
-    # Ridge metrics
-    r_disp, r_f1, r_prec, r_rec = _binary_chamfer_and_f1(ridge_obs & m, ridge_sim & m, dx, dy, tol_cells=2.0)
+    # Ridge metrics (steep bedrock: Eberly principal ridgelines; gentle alluvial fan: cross-fan lobe-crown axis D_lobe)
+    if is_gentle_fan_domain:
+        r_disp, r_f1, r_prec, r_rec = _fan_lobe_crown_metrics(obs_f, sim_f, m, dy, tol_cells=2.0)
+        ridge_mode = "lobe_crown_axis"
+    else:
+        r_disp, r_f1, r_prec, r_rec = _binary_chamfer_and_f1(ridge_obs & m, ridge_sim & m, dx, dy, tol_cells=2.0)
+        ridge_mode = "eberly_bedrock_ridge"
 
     # N-S main crest elevation profile RMSE across active rows
     rows = np.where(np.any(m, axis=1))[0]
@@ -426,6 +486,7 @@ def _eval_block_detail(
         "B1_rmse_m": round(b1_rmse, 3),
         "relief_obs_m": round(relief_obs, 2),
         "relief_sim_m": round(relief_sim, 2),
+        "ridge_metric_mode": ridge_mode,
         "ridge_disp_m": round(r_disp, 2),
         "ridge_f1_2cell": round(r_f1, 4),
         "ridge_precision": round(r_prec, 4),
@@ -507,15 +568,23 @@ def evaluate_multiscale_terrain(
     area_obs_int = acc_obs[interior] * (dx * dy)
     chan_area_thresh = max(15.0 * dx * dy, float(np.quantile(area_obs_int, 0.92)))
 
-    ridge_obs = _extract_ridge_mask(obs_f, acc_obs, dx, dy, interior)
-    ridge_sim = _extract_ridge_mask(sim_f, acc_sim, dx, dy, interior)
-    chan_obs = _extract_channel_mask(acc_obs, dx, dy, interior, chan_area_thresh)
-    chan_sim = _extract_channel_mask(acc_sim, dx, dy, interior, chan_area_thresh)
-
     gy_o, gx_o = np.gradient(obs_f, dy, dx)
     gy_s, gx_s = np.gradient(sim_f, dy, dx)
     slope_obs = np.hypot(gx_o, gy_o)
     slope_sim = np.hypot(gx_s, gy_s)
+
+    relief_full_obs = float(np.max(obs_f[valid_full]) - np.min(obs_f[valid_full]))
+    slope_q90_full_obs = float(np.quantile(slope_obs[valid_full], 0.90))
+    is_gentle_fan_domain = bool(slope_q90_full_obs < 0.18)
+
+    if is_gentle_fan_domain:
+        ridge_obs = _extract_fan_lobe_crown_mask(obs_f, interior)
+        ridge_sim = _extract_fan_lobe_crown_mask(sim_f, interior)
+    else:
+        ridge_obs = _extract_ridge_mask(obs_f, acc_obs, dx, dy, interior, relief_ref=relief_full_obs)
+        ridge_sim = _extract_ridge_mask(sim_f, acc_sim, dx, dy, interior, relief_ref=relief_full_obs)
+    chan_obs = _extract_channel_mask(acc_obs, dx, dy, interior, chan_area_thresh)
+    chan_sim = _extract_channel_mask(acc_sim, dx, dy, interior, chan_area_thresh)
 
     partitions_out = {}
     for pname, pmask in masks.items():
@@ -526,11 +595,13 @@ def evaluate_multiscale_terrain(
             ridge_obs, ridge_sim, chan_obs, chan_sim,
             slope_obs, slope_sim, b0_surf, b1_surf,
             pmask, dx, dy, row_slice=rslice,
+            is_gentle_fan_domain=is_gentle_fan_domain,
         )
 
     out = {
         "grid": {"nx": nx, "ny": ny, "dx": float(dx), "dy": float(dy)},
         "channel_area_threshold_m2": round(float(chan_area_thresh), 1),
+        "ridge_metric_mode": "lobe_crown_axis" if is_gentle_fan_domain else "eberly_bedrock_ridge",
         "partitions": partitions_out,
     }
     if return_overlays:

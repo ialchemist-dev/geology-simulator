@@ -134,6 +134,8 @@ class SimConfig(ctypes.Structure):
         ("micro_rough_m", ctypes.c_double),
         # Phase-3 H4: Alluvial fan porous-bed water infiltration length [m]
         ("inflow_L_inf_m", ctypes.c_double),
+        # Phase-3 R2: Broad-shouldered convex asymmetric horst profile in M6 (0=legacy, 1=convex)
+        ("range_convex_shoulder", ctypes.c_int32),
     ]
 
 
@@ -279,6 +281,7 @@ def make_default_config(nx, ny, dx, dy, n_steps=60, duration_yr=1.0e6):
     cfg.joint_seed = 101
     cfg.micro_rough_m = 0.0
     cfg.inflow_L_inf_m = 0.0
+    cfg.range_convex_shoulder = 0
     return cfg
 
 

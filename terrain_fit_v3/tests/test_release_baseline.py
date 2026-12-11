@@ -311,11 +311,58 @@ def test_2b_engine_v8_v10():
     psd_gain = m10["partitions"]["FULL"]["psd_local_ratio_60_250m"]
     assert psd_gain > 1.15, f"V10b jointing did not increase local texture: psd_gain={psd_gain:.3f}"
 
+    # --- V11 (R2 Convex Broad-Shouldered Horst M6 + Dam-Free Compact sy_hw) ---
+    # V11a: Pure tectonic shoulder uplift >= 0.72 * W_tot + active H1 erosion mass closure (<1e-13) & 0.0m y-mirror
+    c11_tect = make_default_config(60, 40, 80.0, 80.0, n_steps=10, duration_yr=1.0e6)
+    c11_tect.outlet_mask = 3; c11_tect.bc_mode = 0; c11_tect.mech_id = 6; c11_tect.range_convex_shoulder = 1
+    c11_tect.K_r = 0.0; c11_tect.K_s = 0.0; c11_tect.D_hill = 0.0
+    c11_tect.W_tot = 1500.0; c11_tect.x0_m = 0.20 * 60 * 80.0; c11_tect.range_width_m = 0.60 * 60 * 80.0
+    c11_tect.range_east_w = 240.0; c11_tect.dip_deg = 65.0; c11_tect.range_asym = 0.60; c11_tect.z0 = 1500.0
+    r11_tect = run_simulation(c11_tect)
+    # Check western shoulder interior just past frontal scarp (frac_x ~ 0.18..0.25) >= 0.72 * W_tot
+    mid_row = r11_tect["eta"][20, :] - 1500.0
+    w_shoulder_idx = int(round((0.20 + 0.12) * 60))
+    shoulder_frac = float(mid_row[w_shoulder_idx] / 1500.0)
+    assert shoulder_frac >= 0.72, f"V11a convex horst western shoulder too low: {shoulder_frac:.3f} < 0.72"
+    assert float(np.max(np.abs(r11_tect["eta"] - r11_tect["eta"][::-1, :]))) == 0.0, "V11a pure-tect mirror failed"
+
+    c11_ero = make_default_config(60, 40, 80.0, 80.0, n_steps=40, duration_yr=1.0e6)
+    c11_ero.outlet_mask = 3; c11_ero.bc_mode = 0; c11_ero.routing_mode = 3
+    c11_ero.mfd_p = 1.5; c11_ero.mfd_p_chan = 12.0; c11_ero.A_trans = 6.0e4
+    c11_ero.mech_id = 6; c11_ero.range_convex_shoulder = 1
+    c11_ero.W_tot = 1500.0; c11_ero.x0_m = 0.20 * 60 * 80.0; c11_ero.range_width_m = 0.60 * 60 * 80.0
+    c11_ero.range_east_w = 320.0; c11_ero.dip_deg = 60.0; c11_ero.range_asym = 0.60
+    c11_ero.K_r = 1.5e-5; c11_ero.K_s = 2.5e-5; c11_ero.V_settle = 1.2; c11_ero.D_hill = 0.02; c11_ero.S_crit = 0.90
+    r11_ero = run_simulation(c11_ero)
+    v11_mirror = float(np.max(np.abs(r11_ero["eta"] - r11_ero["eta"][::-1, :])))
+    assert r11_ero["diag"]["max_step_rel_mass_residual"] < 1e-13, "V11a convex horst mass closure failed"
+    assert v11_mirror == 0.0, f"V11a convex horst mirror failed: {v11_mirror}"
+
+    # V11b: Dam-free compact sy_hw tilts hanging wall only and leaves footwall (x > x_f + 4*dx) 0.0 m tilted!
+    c11_hw0 = _mk_caprock(1, 1, lith_m=2); c11_hw0.n_steps = 0; c11_hw0.sy_hw = 0.0
+    c11_hw1 = _mk_caprock(1, 1, lith_m=2); c11_hw1.n_steps = 0; c11_hw1.sy_hw = -0.025
+    r11_hw0 = run_simulation(c11_hw0)
+    r11_hw1 = run_simulation(c11_hw1)
+    xs11 = (np.arange(64) + 0.5) * 35.0
+    fw_cols = xs11 > (600.0 + 4.0 * 35.0)
+    hw_cols = xs11 < (600.0 - 4.0 * 35.0)
+    fw_tilt_diff = float(np.max(np.abs(r11_hw1["eta"][:, fw_cols] - r11_hw0["eta"][:, fw_cols])))
+    hw_tilt_diff = float(np.max(np.abs(r11_hw1["eta"][:, hw_cols] - r11_hw0["eta"][:, hw_cols])))
+    assert fw_tilt_diff == 0.0, f"V11b sy_hw bled into footwall: max_diff={fw_tilt_diff}"
+    assert hw_tilt_diff > 10.0, f"V11b sy_hw did not tilt hanging wall: {hw_tilt_diff}"
+    # Also run active H1+H2 simulation with sy_hw != 0 and verify mass closure < 1e-13 and zero dam wall!
+    c11_hw_run = _mk_caprock(1, 1, lith_m=2); c11_hw_run.sy_hw = -0.020
+    r11_hw_run = run_simulation(c11_hw_run)
+    assert r11_hw_run["diag"]["max_step_rel_mass_residual"] < 1e-13, "V11b sy_hw active mass residual failed"
+    dam_drop = float(np.max(r11_hw_run["eta"][:, 0] - r11_hw_run["eta"][:, 1]))
+    assert dam_drop <= 5.0, f"V11b west-outlet dam drop under sy_hw: {dam_drop:.2f} m"
+
     print(
-        f"[PASS] T2b: Engine V8-V10 (H1-H4) ALL PASSED "
+        f"[PASS] T2b: Engine V8-V11 (H1-H4 + R2) ALL PASSED "
         f"(V8 mass={r8_hyb['diag']['max_step_rel_mass_residual']:.2e}, mirror={v8_mirror:.1f}m, sharp={v8_sharp_ratio:.2f}x | "
         f"V9 mass={r9_h2['diag']['max_step_rel_mass_residual']:.2e}, q95={q95_ratio:.2f}x, bench={bench_frac:.2f} | "
-        f"V10 mass={r10_inf['diag']['max_step_rel_mass_residual']:.2e}, psd_gain={psd_gain:.2f}x)"
+        f"V10 mass={r10_inf['diag']['max_step_rel_mass_residual']:.2e}, psd_gain={psd_gain:.2f}x | "
+        f"V11 sh={shoulder_frac:.2f}, mirror={v11_mirror:.1f}m, fw_bleed={fw_tilt_diff:.1f}m)"
     )
 
 
@@ -358,10 +405,28 @@ def test_3_multiscale_metrics_unit_checks():
     assert p_bl["psd_local_ratio_60_250m"] < 0.40, f"Expected PSD collapse < 0.40, got {p_bl['psd_local_ratio_60_250m']}"
     assert p_bl["slope_q90_ratio"] < 0.65, f"Expected cliff softening < 0.65, got {p_bl['slope_q90_ratio']}"
 
+    # 3d: Gentle unfaulted alluvial fan -> cross-fan lobe-crown axis displacement D_lobe
+    fan_x = (np.arange(64) + 0.5) * 30.0
+    fan_y = (np.arange(48) + 0.5) * 30.0
+    FX, FY = np.meshgrid(fan_x, fan_y)
+    d_apex = 240.0
+    Lx_f = 64 * 30.0
+    r_obs = np.hypot((Lx_f + d_apex) - FX, FY - 660.0)
+    r_sh = np.hypot((Lx_f + d_apex) - FX, FY - 780.0)  # 120 m north shift
+    fan_obs = 1520.0 + 0.015 * FX + 140.0 * np.exp(-r_obs / 1200.0)
+    fan_sh = 1520.0 + 0.015 * FX + 140.0 * np.exp(-r_sh / 1200.0)
+    m_fan_id = evaluate_multiscale_terrain(fan_obs, fan_obs.copy(), 30.0, 30.0)
+    assert m_fan_id["ridge_metric_mode"] == "lobe_crown_axis", m_fan_id["ridge_metric_mode"]
+    assert m_fan_id["partitions"]["FULL"]["ridge_disp_m"] == 0.0, m_fan_id["partitions"]["FULL"]
+    assert m_fan_id["partitions"]["FULL"]["local_detail_index_0_100"] == 100.0
+    m_fan_sh = evaluate_multiscale_terrain(fan_obs, fan_sh, 30.0, 30.0)
+    d_lobe = m_fan_sh["partitions"]["FULL"]["ridge_disp_m"]
+    assert 95.0 <= d_lobe <= 145.0, f"Expected ~120 m gentle-fan D_lobe shift, got {d_lobe}"
+
     print(
         f"[PASS] T3: multiscale_metrics unit checks PASSED "
-        f"(id=100.0, 120m_shift={r_disp:.1f}m, blur_psd={p_bl['psd_local_ratio_60_250m']:.3f}, "
-        f"blur_q90={p_bl['slope_q90_ratio']:.3f})"
+        f"(id=100.0, 120m_shift={r_disp:.1f}m, fan_lobe_120m={d_lobe:.1f}m, "
+        f"blur_psd={p_bl['psd_local_ratio_60_250m']:.3f}, blur_q90={p_bl['slope_q90_ratio']:.3f})"
     )
 
 
@@ -414,14 +479,49 @@ def test_5_release_hygiene():
     print(f"[PASS] T5: Release-tree hygiene PASSED ({checked_files} pure source files, ZERO local paths/binaries)")
 
 
+def test_6_frozen_selector_p3_anti_leakage():
+    sel_dir = RELEASE_ROOT / "selector"
+    if str(sel_dir) not in sys.path:
+        sys.path.insert(0, str(sel_dir))
+    from frozen_selector_p3 import (
+        selector_source_sha256,
+        verify_anti_leakage_bit_identical,
+        FitDetailTarget,
+        get_model_spec,
+    )
+    from space_wrapper import generate_fractal_noise
+
+    sha = selector_source_sha256()
+    assert len(sha) == 64, f"Invalid SHA-256: {sha}"
+
+    nx, ny, dx, dy = 40, 32, 40.0, 40.0
+    x = (np.arange(nx) + 0.5) * dx
+    y = (np.arange(ny) + 0.5) * dy
+    X, Y = np.meshgrid(x, y)
+    syn = 1000.0 + 220.0 / (1.0 + np.exp(-(X - 480.0) / 50.0)) + 4.0 * generate_fractal_noise(nx, ny, dx, dy, seed=77)
+    fit_mask = np.zeros((ny, nx), dtype=bool)
+    fit_mask[: int(round(0.55 * ny)), :] = True
+
+    # Confirm exact DOF parity M1_CAPROCK_FAULT (17) == M1_CURVED_FAULT (17)
+    t_chk = FitDetailTarget(np.where(fit_mask, syn, np.nan), dx, dy, 0, int(round(0.55 * ny)))
+    n_cap, _, _ = get_model_spec("M1_CAPROCK_FAULT", t_chk, "open_w", fixed_seed=101)
+    n_crv, _, _ = get_model_spec("M1_CURVED_FAULT", t_chk, "open_w", fixed_seed=101)
+    assert len(n_cap) == 17 and len(n_crv) == 17, f"Expected 17==17 parity, got {len(n_cap)} vs {len(n_crv)}"
+
+    chk = verify_anti_leakage_bit_identical(syn, fit_mask, dx, dy, "M1_CAPROCK_FAULT", "open_w", seed=101)
+    assert chk["bitIdentical"], f"Anti-leakage check FAILED: {chk}"
+    print(f"[PASS] T6: frozen_selector_p3.py anti-leakage (0.0 bit-identical) & 17==17 DOF parity PASSED (sha={sha[:12]}...)")
+
+
 def main() -> int:
     test_1_build_strict_warnings()
     test_2_engine_v1_v7()
     test_2b_engine_v8_v10()
     test_3_multiscale_metrics_unit_checks()
     test_4_renderer_smoke()
+    test_6_frozen_selector_p3_anti_leakage()
     test_5_release_hygiene()
-    print("\nALL 6 RELEASE BASELINE TESTS (V1-V10 + V4d + METRICS + RENDER + HYGIENE) PASSED!")
+    print("\nALL 7 RELEASE BASELINE TESTS (V1-V11 + V4d + METRICS + RENDER + SELECTOR + HYGIENE) PASSED!")
     return 0
 
 

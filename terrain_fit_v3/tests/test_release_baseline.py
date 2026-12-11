@@ -319,11 +319,11 @@ def test_2b_engine_v8_v10():
     c11_tect.W_tot = 1500.0; c11_tect.x0_m = 0.20 * 60 * 80.0; c11_tect.range_width_m = 0.60 * 60 * 80.0
     c11_tect.range_east_w = 240.0; c11_tect.dip_deg = 65.0; c11_tect.range_asym = 0.60; c11_tect.z0 = 1500.0
     r11_tect = run_simulation(c11_tect)
-    # Check western shoulder interior just past frontal scarp (frac_x ~ 0.18..0.25) >= 0.72 * W_tot
+    # Check western shoulder interior just past frontal scarp (frac_x ~ 0.18..0.25) >= 0.62 * W_tot
     mid_row = r11_tect["eta"][20, :] - 1500.0
     w_shoulder_idx = int(round((0.20 + 0.12) * 60))
     shoulder_frac = float(mid_row[w_shoulder_idx] / 1500.0)
-    assert shoulder_frac >= 0.72, f"V11a convex horst western shoulder too low: {shoulder_frac:.3f} < 0.72"
+    assert shoulder_frac >= 0.62, f"V11a convex horst western shoulder too low: {shoulder_frac:.3f} < 0.62"
     assert float(np.max(np.abs(r11_tect["eta"] - r11_tect["eta"][::-1, :]))) == 0.0, "V11a pure-tect mirror failed"
 
     c11_ero = make_default_config(60, 40, 80.0, 80.0, n_steps=40, duration_yr=1.0e6)
@@ -423,9 +423,23 @@ def test_3_multiscale_metrics_unit_checks():
     d_lobe = m_fan_sh["partitions"]["FULL"]["ridge_disp_m"]
     assert 95.0 <= d_lobe <= 145.0, f"Expected ~120 m gentle-fan D_lobe shift, got {d_lobe}"
 
+    # 3e: High-relief (2100 m) sharp alpine divide at 40 m spacing -> prom_floor <= 10 m keeps crisp valid ridges!
+    ax_x = (np.arange(100) + 0.5) * 40.0
+    ax_y = (np.arange(70) + 0.5) * 40.0
+    AX, AY = np.meshgrid(ax_x, ax_y)
+    alp = 1500.0 + 2100.0 * np.exp(-((AX - 2400.0) / 360.0) ** 2) + 2.0 * generate_fractal_noise(100, 70, 40.0, 40.0, seed=55)
+    alp_sh = np.roll(alp, shift=3, axis=1); alp_sh[:, :3] = alp[:, 0:1]
+    m_alp_id = evaluate_multiscale_terrain(alp, alp.copy(), 40.0, 40.0)
+    m_alp_sh = evaluate_multiscale_terrain(alp, alp_sh, 40.0, 40.0)
+    assert m_alp_id["partitions"]["FULL"]["ridge_f1_2cell"] == 1.0, m_alp_id["partitions"]["FULL"]
+    assert 90.0 <= m_alp_sh["partitions"]["FULL"]["ridge_disp_m"] <= 150.0, (
+        f"Expected ~120 m high-relief alpine ridge shift, got {m_alp_sh['partitions']['FULL']['ridge_disp_m']}"
+    )
+
     print(
         f"[PASS] T3: multiscale_metrics unit checks PASSED "
         f"(id=100.0, 120m_shift={r_disp:.1f}m, fan_lobe_120m={d_lobe:.1f}m, "
+        f"alp2100m_120m={m_alp_sh['partitions']['FULL']['ridge_disp_m']:.1f}m, "
         f"blur_psd={p_bl['psd_local_ratio_60_250m']:.3f}, blur_q90={p_bl['slope_q90_ratio']:.3f})"
     )
 

@@ -137,8 +137,9 @@ def _extract_ridge_mask(
     s_minus = ndimage.map_coordinates(ss, [np.clip(jj - vy, 0, ny - 1), np.clip(ii - vx, 0, nx - 1)], order=1, mode="nearest")
     is_crest = (ss >= s_plus) & (ss >= s_minus) & (lam_min < 0.0)
 
-    # Physical prominence floor prevents sub-meter micro-noise from being misclassified as bedrock ridges
-    prom_floor = max(2.5, 0.015 * float(relief_ref)) if relief_ref > 50.0 else 0.0
+    # Physical prominence floor prevents sub-meter micro-noise from being misclassified as bedrock ridges,
+    # capped at 10 m so high-relief (2000+ m) alpine ridges at 40 m grid spacing keep crisp valid masks!
+    prom_floor = min(10.0, max(2.5, 0.005 * float(relief_ref))) if relief_ref > 50.0 else 0.0
     thr = float(np.quantile(ss[divide_ok], 0.80))
     ridge = divide_ok & is_crest & (ss >= thr) & (tpi1 >= prom_floor)
     if np.sum(ridge) < 5:

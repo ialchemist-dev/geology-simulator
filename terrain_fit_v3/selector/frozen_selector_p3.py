@@ -37,7 +37,7 @@ from space_wrapper import (  # noqa: E402
     compute_d8_acc_fast,
 )
 
-SELECTOR_VERSION = "3.0.0-p3-site-agnostic"
+SELECTOR_VERSION = "3.1.0-p3-site-agnostic"
 LAMBDA_PRIOR = 0.015
 
 
@@ -137,12 +137,13 @@ class FitDetailTarget:
         self.col_cnt = np.maximum(col_cnt, 1.0)
         self.prof_obs = np.where(self.valid_cols, np.sum(obs_safe, axis=0) / self.col_cnt, 0.0)
 
-        # 9-pt bimodal cliff-and-bench slope quantiles
+        # 9-pt bimodal cliff-and-bench slope quantiles + flat-bench fraction strictly inside FIT-55%
         self.sq_grid = np.array([0.10, 0.25, 0.40, 0.55, 0.70, 0.82, 0.90, 0.95, 0.98], dtype=np.float64)
         gy0, gx0 = np.gradient(self.obs_filled, dy, dx)
         s0_m = np.hypot(gx0, gy0)[self.mask]
         self.slope_q_obs = np.quantile(s0_m, self.sq_grid)
         self.slope_mean_obs = max(0.04, float(np.mean(s0_m)))
+        self.bench_frac_obs = float(np.mean(s0_m <= 0.08))
         self.is_gentle_fan = (
             bool(is_gentle_override) if is_gentle_override is not None else bool(self.slope_q_obs[-3] < 0.18)
         )
@@ -157,6 +158,7 @@ class FitDetailTarget:
         self.g2_scale = max(0.03, float(np.mean(np.hypot(self.gx2_obs[self.mask], self.gy2_obs[self.mask]))))
 
         self.fit_scarp_x0_frac, self.fit_scarp_strike_deg = self._estimate_escarpment_line()
+        self.sy_prior_center = self._estimate_plateau_sy_center()
 
         self.tpi_sigmas = [max(60.0, 1.5 * h) / h, max(150.0, 3.5 * h) / h, max(300.0, 7.0 * h) / h]
         self.tpi_obs_m = []
@@ -207,7 +209,13 @@ class FitDetailTarget:
         hi_m = max(250.0, 6.0 * h)
         edges = np.geomspace(lo_m, hi_m, 5)
         self._psd_masks = []
-        p_o = self._compute_psd2d(self.obs_filled)
+        # Robustly Winsorize >4.5*MAD localized 1-pixel outlier pits before 2D FFT so a single
+        # man-made quarry/culvert inside FIT cannot distort the natural terrain PSD target.
+        sm_hp = ndimage.gaussian_filter(self.obs_filled, sigma=1.5, mode="nearest")
+        hp = self.obs_filled - sm_hp
+        mad_hp = max(0.25, 1.4826 * float(np.median(np.abs(hp - np.median(hp)))))
+        obs_psd_clean = sm_hp + np.clip(hp, -4.5 * mad_hp, 4.5 * mad_hp)
+        p_o = self._compute_psd2d(obs_psd_clean)
         self._psd_obs_bins = []
         for k in range(4):
             mb = (fr > 0.0) & (lam >= edges[k]) & (lam < edges[k + 1])
@@ -222,30 +230,38 @@ class FitDetailTarget:
         return (np.abs(F) ** 2) / self._psd_wnorm
 
     def _estimate_escarpment_line(self):
+        """
+        100% site-agnostic FIT-only dominant escarpment line via mid-elevation contour
+        (`z_mid = 0.5*(q15 + q85)`) first West-to-East crossing + IRLS fit.
+        Used strictly for 30% soft initial DE seeding (NEVER clamps search bounds!).
+        """
         n_rows = self.r1 - self.r0
         if n_rows < 6 or self.nx < 12:
-            return 0.35, 0.0
+            return 0.28, 0.0
         sm = ndimage.gaussian_filter(self.obs_filled, sigma=2.0, mode="nearest")
-        _, gx = np.gradient(sm, self.dy, self.dx)
-        i_lo = max(2, int(0.06 * self.nx))
-        i_hi = min(self.nx - 2, int(0.68 * self.nx))
+        z_lo = float(np.quantile(sm[self.mask], 0.15))
+        z_hi = float(np.quantile(sm[self.mask], 0.85))
+        if (z_hi - z_lo) < 15.0:
+            return 0.28, 0.0
+        z_mid = 0.5 * (z_lo + z_hi)
         ys, xs = [], []
         for jl in range(1, n_rows - 1):
-            row_gx = gx[jl, i_lo:i_hi]
-            if len(row_gx) == 0:
+            row = sm[jl, :]
+            crossings = np.where((row[:-1] <= z_mid) & (row[1:] >= z_mid))[0]
+            if len(crossings) == 0:
                 continue
-            kb = int(np.argmax(row_gx))
-            if row_gx[kb] > 0.05:
-                ys.append((self.r0 + jl + 0.5) * self.dy)
-                xs.append((i_lo + kb + 0.5) * self.dx)
+            i0 = int(crossings[0])
+            frac = (z_mid - row[i0]) / max(1e-6, row[i0 + 1] - row[i0])
+            xs.append((i0 + frac + 0.5) * self.dx)
+            ys.append((self.r0 + jl + 0.5) * self.dy)
         if len(xs) < 4:
-            return 0.35, 0.0
+            return 0.28, 0.0
         ys_a = np.array(ys)
         xs_a = np.array(xs)
         dy_c = ys_a - 0.5 * self.Ly
         w = np.ones_like(xs_a)
         x0, ts = float(np.median(xs_a)), 0.0
-        for _ in range(4):
+        for _ in range(5):
             A = np.column_stack([np.ones_like(dy_c), dy_c])
             try:
                 sol, *_ = np.linalg.lstsq(A * w[:, None], xs_a * w, rcond=None)
@@ -254,7 +270,41 @@ class FitDetailTarget:
                 break
             res = np.abs(xs_a - (x0 + ts * dy_c))
             w = 1.0 / np.maximum(1.0, res / (1.5 * max(30.0, float(np.median(res)))))
-        return float(np.clip(x0 / self.Lx, 0.06, 0.65)), float(np.clip(math.degrees(math.atan(ts)), -35.0, 35.0))
+        return float(np.clip(x0 / self.Lx, 0.08, 0.48)), float(np.clip(math.degrees(math.atan(ts)), -28.0, 28.0))
+
+    def _estimate_plateau_sy_center(self) -> float:
+        """
+        Estimate regional N-S plateau slope strictly inside eastern calm cells of FIT-55%.
+        Only activates when the eastern half is genuinely gentle (`|sx_east| < 0.08`, e.g.,
+        mesa plateau / cuesta dip-slope / piedmont fan); returns 0.0 on steep double-sided horsts.
+        """
+        n_rows = self.r1 - self.r0
+        e_start = int(0.55 * self.nx)
+        if n_rows < 6 or (self.nx - e_start) < 6:
+            return 0.0
+        east = self.obs_filled[:, e_start:]
+        m_east = self.mask[:, e_start:]
+        if int(np.sum(m_east)) < 25:
+            return 0.0
+        gy_e, gx_e = np.gradient(east, self.dy, self.dx)
+        s_e = np.hypot(gx_e, gy_e)
+        calm_e = m_east & (s_e <= float(np.quantile(s_e[m_east], 0.65)))
+        if int(np.sum(calm_e)) < 20:
+            calm_e = m_east
+        yy_e, xx_e = np.meshgrid(
+            (self.r0 + np.arange(n_rows) + 0.5) * self.dy,
+            (np.arange(e_start, self.nx) + 0.5) * self.dx,
+            indexing="ij",
+        )
+        Ae = np.column_stack([np.ones(int(np.sum(calm_e))), xx_e[calm_e], yy_e[calm_e]])
+        try:
+            sol, *_ = np.linalg.lstsq(Ae, east[calm_e], rcond=None)
+            sx_e, sy_e = float(sol[1]), float(sol[2])
+        except np.linalg.LinAlgError:
+            return 0.0
+        if abs(sx_e) >= 0.08:
+            return 0.0
+        return float(np.clip(sy_e, -0.012, 0.012))
 
     def evaluate_loss(self, sim_full: np.ndarray, fixed_z0_shift=None):
         if not np.all(np.isfinite(sim_full)):
@@ -342,40 +392,48 @@ class FitDetailTarget:
         wb_ratio = float(wb_s / self.wb_obs)
         L_spec = max(0.0, wb_ratio - 1.25) ** 1.5
 
-        # 2-sided 60-250 m local 2D PSD log-ratio matching
+        # Symmetric 60-250 m local 2D PSD fidelity + explicit excess-roughness guard + flat-bench fidelity (strictly FIT-55%!)
         if self._psd_masks:
             p_s = self._compute_psd2d(sim_blk)
-            errs = []
+            log_ratios = []
             for mb, po_b in zip(self._psd_masks, self._psd_obs_bins):
                 ps_b = max(1e-6, float(np.mean(p_s[mb])))
-                errs.append(abs(0.5 * math.log(ps_b / po_b)))
-            L_psd_loc = float(np.mean(errs))
+                log_ratios.append(0.5 * math.log(ps_b / po_b))
+            L_psd_loc = float(np.mean([min(1.2, abs(lr)) for lr in log_ratios]))
+            amp_ratio_mean = math.exp(float(np.mean(log_ratios)))
+            L_psd_excess = max(0.0, math.log(max(1e-3, amp_ratio_mean) / 1.25)) ** 1.5
         else:
             L_psd_loc = 0.0
+            L_psd_excess = 0.0
+
+        L_bench = abs(float(np.mean(s0_s_m <= 0.08)) - self.bench_frac_obs)
 
         if self.is_gentle_fan:
             L_tot = (
                 0.38 * L_z
                 + 0.14 * L_prof
                 + 0.14 * L_sq
-                + 0.09 * L_grad
+                + 0.10 * L_grad
                 + 0.07 * L_tpi
                 + 0.06 * L_drain
                 + 0.06 * L_hyp
-                + 0.06 * L_psd_loc
+                + 0.025 * L_psd_loc
+                + 0.09 * L_psd_excess
                 + 0.09 * L_spec
             )
         else:
             L_tot = (
-                0.30 * L_z
-                + 0.12 * L_prof
-                + 0.14 * L_sq
+                0.29 * L_z
+                + 0.11 * L_prof
+                + 0.13 * L_sq
                 + 0.09 * L_grad
                 + 0.07 * L_tpi
                 + 0.07 * L_ridge
                 + 0.06 * L_drain
                 + 0.05 * L_hyp
-                + 0.06 * L_psd_loc
+                + 0.05 * L_bench
+                + 0.045 * L_psd_loc
+                + 0.05 * L_psd_excess
                 + 0.09 * L_spec
             )
 
@@ -388,22 +446,30 @@ class FitDetailTarget:
             "L_ridge": round(L_ridge, 5),
             "L_drain": round(L_drain, 5),
             "L_hyp": round(L_hyp, 5),
+            "L_bench": round(L_bench, 5),
             "L_psd_loc": round(L_psd_loc, 5),
+            "L_psd_excess": round(L_psd_excess, 5),
             "L_spec": round(L_spec, 5),
             "wb_ratio": round(wb_ratio, 4),
         }
 
 
-def compute_map_prior_penalty(params: dict, model_name: str, Lx: float, Ly: float) -> float:
+def compute_map_prior_penalty(
+    params: dict,
+    model_name: str,
+    Lx: float,
+    Ly: float,
+    sy_center: float = 0.0,
+) -> float:
     """
-    100% site-agnostic zero-centered Bayesian Gaussian MAP prior on along-strike extrapolation
-    gradients and regional tilts (`PHASE3-ROUND2-DESIGN-ADDENDUM.md`, `LAMBDA_PRIOR = 0.015`).
+    100% site-agnostic Bayesian Gaussian MAP prior on along-strike extrapolation gradients
+    and regional tilts (`v3.1`, `LAMBDA_PRIOR = 0.015`). `sy` centers on FIT-55% gentle-plateau
+    estimate `sy_center` (`0.0` on steep double-sided horsts).
     """
     pen = 0.0
-    # Global N-S background tilt sigma: 0.006 on caprock/cuesta/fan, 0.008 on horst/null
     sigma_sy = 0.008 if model_name in ("M6_ASYMMETRIC_FAULT_RANGE", "M0_DIFFUSION") else 0.006
     if "sy" in params:
-        pen += (float(params["sy"]) / sigma_sy) ** 2
+        pen += ((float(params["sy"]) - float(sy_center)) / sigma_sy) ** 2
     if "sy_hw" in params:
         pen += (float(params["sy_hw"]) / 0.015) ** 2
     if "g_y" in params:
@@ -467,7 +533,7 @@ def get_model_spec(model_name: str, target: FitDetailTarget, domain_class: str, 
             c.A_trans = 4.0e4
             c.mech_id = 0
             c.z0 = target.z_mean
-            c.noise_rms = 1.5
+            c.noise_rms = min(1.5, 0.003 * R_fit)
             c.sx = float(u[0])
             c.sy = float(u[1])
             c.K_r = 10.0 ** float(u[2])
@@ -480,6 +546,7 @@ def get_model_spec(model_name: str, target: FitDetailTarget, domain_class: str, 
             p = {
                 "sx": c.sx, "sy": c.sy, "K_r": c.K_r, "V_settle": c.V_settle,
                 "A_crit": c.A_crit, "D_hill": c.D_hill, "S_crit": c.S_crit,
+                "noise_rms": c.noise_rms,
             }
             return c, p
 
@@ -721,14 +788,14 @@ def get_model_spec(model_name: str, target: FitDetailTarget, domain_class: str, 
         return names, bounds, unpack
 
     if model_name == "M5_DIPPING_IMFD":
-        # 4-layer dipping cuesta stratigraphy (k = 22, positive lith2_z_offset for east-dipping 2nd rib!)
+        # 4-layer dipping cuesta stratigraphy (k = 22, dimensionless lith2_frac relative to Lx * sin(dip)!)
         W_lo = max(200.0, 0.90 * R_fit)
         W_hi = min(1400.0, 4.20 * R_fit)
         names = [
             "sx", "sy", "log10_Khard1", "log10_Rsoft", "log10_Vs", "log10_Ac", "log10_D",
             "S_crit", "mfd_p", "log10_Atrans", "W_tot", "lith_exhumed_z", "lith_thick",
             "lith_dip_deg", "lith_strike_deg", "lith_kappa", "lith_plunge_deg",
-            "lith_x0_frac", "lith2_z_offset", "lith2_thick", "joint_amp", "joint_angle_deg",
+            "lith_x0_frac", "lith2_frac", "lith2_thick", "joint_amp", "joint_angle_deg",
         ]
         bounds = [
             (0.004, 0.055),
@@ -749,7 +816,7 @@ def get_model_spec(model_name: str, target: FitDetailTarget, domain_class: str, 
             (-1.2e-4, 1.2e-4),
             (-8.0, 8.0),        # Angular plunge [deg], sigma_plunge = 2.5 deg!
             (0.06, 0.55),       # Unclamped site-agnostic reference x0!
-            (60.0, 450.0),      # Positive offset -> stratigraphically higher bed outcropping east!
+            (0.25, 0.65),       # Physical 2nd-bed spacing fraction of Lx*sin(dip) -> outcrops on interior dip-slope!
             (20.0, 90.0),
             (0.0, 0.18),
             (0.0, 90.0),
@@ -794,7 +861,8 @@ def get_model_spec(model_name: str, target: FitDetailTarget, domain_class: str, 
             c.lith_plunge_y = 0.5 * Ly * math.tan(math.radians(plunge_deg))
             c.lith_trans_w = 10.0
             c.lith_x0_m = float(u[17]) * Lx
-            c.lith2_z_offset = float(u[18])
+            lith2_frac = float(u[18])
+            c.lith2_z_offset = lith2_frac * Lx * math.sin(math.radians(c.lith_dip_deg))
             c.lith2_thick = float(u[19])
             c.lith2_K_ratio = min(0.5, 1.4 * c.lith_K_ratio)
             c.joint_amp = float(u[20])
@@ -808,7 +876,8 @@ def get_model_spec(model_name: str, target: FitDetailTarget, domain_class: str, 
                 "W_tot": W_tot, "lith_exhumed_z": lith_exhumed_z, "lith_thick": c.lith_thick,
                 "lith_dip_deg": c.lith_dip_deg, "lith_strike_deg": c.lith_strike_deg,
                 "lith_kappa": c.lith_kappa, "lith_plunge_deg": plunge_deg,
-                "lith_x0_frac": float(u[17]), "lith2_z_offset": c.lith2_z_offset,
+                "lith_x0_frac": float(u[17]), "lith2_frac": lith2_frac,
+                "lith2_z_offset": c.lith2_z_offset,
                 "lith2_thick": c.lith2_thick, "joint_amp": c.joint_amp,
                 "joint_angle_deg": c.joint_angle_deg,
             }
@@ -844,7 +913,7 @@ def get_model_spec(model_name: str, target: FitDetailTarget, domain_class: str, 
             (2.5, 4.0),         # L_inf in [316, 10000] m
             (0.20 * Ly, 0.90 * Ly),
             (0.0, 0.65),
-            (0.0, 0.70),
+            (0.0, 0.40),
         ]
 
         def unpack(u, nx, ny, dx, dy, n_steps):
@@ -1086,41 +1155,126 @@ def _run_cma_es(eval_fn, x0, sigma0, n_gens, lam, seed, lo, hi):
     return best_u, best_f
 
 
+def _build_soft_seeded_init(
+    names: list,
+    bounds: list,
+    target: FitDetailTarget,
+    model_name: str,
+    n_pop: int,
+    rng: np.random.Generator,
+) -> np.ndarray:
+    """
+    Build explicit `(n_pop, dim)` initial DE population strictly from FIT-55% observables:
+      - 70% stratified Latin Hypercube across FULL wide physical bounds (ZERO bound clamping!)
+      - 30% truncated Gaussian soft-seeding around FIT-only dominant scarp / plateau slope / braided fan prior.
+    """
+    dim = len(names)
+    lo = np.array([b[0] for b in bounds], dtype=np.float64)
+    hi = np.array([b[1] for b in bounds], dtype=np.float64)
+    span = np.maximum(1e-12, hi - lo)
+
+    pop = np.zeros((n_pop, dim), dtype=np.float64)
+    for d in range(dim):
+        perm = rng.permutation(n_pop)
+        pop[:, d] = (perm + rng.uniform(0.0, 1.0, size=n_pop)) / float(n_pop)
+
+    n_seed = max(4, int(round(0.30 * n_pop)))
+    idx_map = {nm: i for i, nm in enumerate(names)}
+
+    def _to_norm(nm, val):
+        i = idx_map[nm]
+        return float(np.clip((val - lo[i]) / span[i], 0.01, 0.99))
+
+    def _seed_gauss(k_slice, nm, center_phys, std_phys):
+        if nm not in idx_map:
+            return
+        i = idx_map[nm]
+        mu_n = (center_phys - lo[i]) / span[i]
+        sig_n = max(0.03, std_phys / span[i])
+        pop[k_slice, i] = np.clip(rng.normal(mu_n, sig_n, size=len(k_slice)), 0.01, 0.99)
+
+    s_all = np.arange(0, n_seed)
+    # 1. Soft-seed sy around FIT-only plateau slope center (0.0 on steep horsts!)
+    _seed_gauss(s_all, "sy", target.sy_prior_center, 0.005)
+
+    # 2. Soft-seed fault / monocline / cuesta / horst scarp position & strike strictly from FIT-55%
+    if model_name in ("M1_CURVED_FAULT", "M1_CAPROCK_FAULT", "M3_MONOCLINE", "M5_DIPPING_IMFD", "M6_ASYMMETRIC_FAULT_RANGE"):
+        x_nm = "lith_x0_frac" if model_name == "M5_DIPPING_IMFD" else "x0_frac"
+        st_nm = "lith_strike_deg" if model_name == "M5_DIPPING_IMFD" else "strike_deg"
+        if model_name == "M6_ASYMMETRIC_FAULT_RANGE":
+            half = max(2, n_seed // 2)
+            _seed_gauss(s_all[:half], x_nm, min(0.35, target.fit_scarp_x0_frac), 0.09)
+            _seed_gauss(s_all[:half], st_nm, target.fit_scarp_strike_deg, 15.0)
+            _seed_gauss(s_all[half:], x_nm, 0.20, 0.08)
+            _seed_gauss(s_all[half:], st_nm, 0.0, 12.0)
+        else:
+            _seed_gauss(s_all, x_nm, target.fit_scarp_x0_frac, 0.09)
+            _seed_gauss(s_all, st_nm, target.fit_scarp_strike_deg, 15.0)
+        _seed_gauss(s_all, "W_tot", 1.05 * target.R_fit, 0.30 * target.R_fit)
+        _seed_gauss(s_all, "g_y", 0.0, 0.07)
+        _seed_gauss(s_all, "kappa_f", 0.0, 8.0e-5)
+        if model_name == "M1_CAPROCK_FAULT":
+            _seed_gauss(s_all, "lith_top_rel", 4.0, 6.0)
+            _seed_gauss(s_all, "lith_thick", 85.0, 25.0)
+            _seed_gauss(s_all, "log10_Khard1", -6.4, 0.35)
+            _seed_gauss(s_all, "log10_Rsoft", 1.9, 0.35)
+        if model_name == "M5_DIPPING_IMFD":
+            _seed_gauss(s_all, "lith_dip_deg", 16.0, 6.0)
+            _seed_gauss(s_all, "lith_plunge_deg", 0.0, 2.0)
+            _seed_gauss(s_all, "lith2_frac", 0.42, 0.12)
+    elif model_name == "M4_IMFD_OBLIQUE_FAN":
+        # Gentle braided alluvial fan physical seeding (still 70% full LHC!)
+        _seed_gauss(s_all, "sx", 0.014, 0.008)
+        _seed_gauss(s_all, "log10_Vs", 0.78, 0.22)        # V_settle ~ 3.5..10
+        _seed_gauss(s_all, "log10_Linf", 3.45, 0.35)      # L_inf ~ 1200..6000
+        _seed_gauss(s_all, "in2_ratio", 0.30, 0.14)
+        _seed_gauss(s_all, "in1_y_frac", 0.38, 0.09)
+        _seed_gauss(s_all, "log10_in1_betased", -2.55, 0.35)
+        _seed_gauss(s_all, "micro_rough_m", 0.08, 0.08)
+
+    return pop
+
+
 def _budget_params(budget: str, k_active: int, n_cells: int, model_name: str = ""):
     is_big = n_cells >= 7500
     is_fan = (model_name == "M4_IMFD_OBLIQUE_FAN")
     if budget == "fast_test":
         return {
             "use_multigrid": n_cells >= 4500,
-            "de_pop": 3, "de_iter": 3, "n_basins": 1,
-            "cma_gens": 2, "cma_lam": 6, "powell_evals": 16,
-            "cv_de_pop": 3, "cv_de_iter": 3, "cv_cma_gens": 2, "cv_cma_lam": 6, "cv_powell": 12,
+            "de_n_pop": max(16, int(round(1.5 * k_active))),
+            "de_iter": 3, "n_basins": 1,
+            "cma_gens": 2, "cma_lam": 6, "powell_evals": 14,
+            "cv_n_pop": max(14, int(round(1.2 * k_active))),
+            "cv_de_iter": 3, "cv_cma_gens": 2, "cv_cma_lam": 6, "cv_powell": 10,
             "n_steps_coarse": 20, "n_steps_fine": 28,
             "gs_coarse": 3, "gs_fine": 4,
         }
     if budget == "quick":
         return {
             "use_multigrid": n_cells >= 4500,
-            "de_pop": 4, "de_iter": 10, "n_basins": 2,
-            "cma_gens": 6, "cma_lam": 10, "powell_evals": 40,
-            "cv_de_pop": 3, "cv_de_iter": 6, "cv_cma_gens": 4, "cv_cma_lam": 8, "cv_powell": 20,
+            "de_n_pop": max(32, int(round(3.2 * k_active))),
+            "de_iter": 14, "n_basins": 2,
+            "cma_gens": 5, "cma_lam": 8, "powell_evals": 36,
+            "cv_n_pop": max(24, int(round(2.0 * k_active))),
+            "cv_de_iter": 7, "cv_cma_gens": 4, "cv_cma_lam": 8, "cv_powell": 18,
             "n_steps_coarse": 38 if is_fan else 26, "n_steps_fine": 60 if is_fan else (44 if is_big else 50),
             "gs_coarse": 3, "gs_fine": 4,
         }
-    # standard budget: 2x multigrid coarse DE only when grid >= 4500 cells (keeps 64x48 full-res so CV folds >= 16 rows!)
+    # standard v3.1 budget: DOF-scaled explicit DE population + 22 iters + 30% FIT-only soft seeding
+    # + top-2 distinct basins CMA-ES + Powell polish!
     return {
         "use_multigrid": n_cells >= 4500,
-        "de_pop": 5 if k_active >= 16 else 4,
-        "de_iter": 14 if k_active >= 16 else 11,
+        "de_n_pop": max(42, int(round(4.5 * k_active))),
+        "de_iter": 22,
         "n_basins": 2,
-        "cma_gens": 8 if k_active >= 16 else 6,
-        "cma_lam": 12 if k_active >= 16 else 10,
-        "powell_evals": 60 if not is_big else 45,
-        "cv_de_pop": 4,
-        "cv_de_iter": 7,
-        "cv_cma_gens": 5,
+        "cma_gens": 6 if k_active >= 16 else 5,
+        "cma_lam": 10 if k_active >= 16 else 8,
+        "powell_evals": 70 if not is_big else 56,
+        "cv_n_pop": max(28, int(round(2.5 * k_active))),
+        "cv_de_iter": 10,
+        "cv_cma_gens": 4,
         "cv_cma_lam": 8,
-        "cv_powell": 22,
+        "cv_powell": 24,
         "n_steps_coarse": 40 if is_fan else 26,
         "n_steps_fine": 64 if is_fan else (44 if is_big else 52),
         "gs_coarse": 3,
@@ -1137,6 +1291,7 @@ def _run_internal_spatial_cv(
     model_name: str,
     domain_class: str,
     target_full: FitDetailTarget,
+    names: list,
     bounds: list,
     unpack_fn,
     unit_noise_fine: np.ndarray,
@@ -1147,8 +1302,8 @@ def _run_internal_spatial_cv(
     Strictly FIT-internal 2-Fold Spatial Block CV (ZERO leakage into DEV/N25, ZERO leakage between train & val blocks!).
       Fold A: train South 65% of FIT, validate North 35% of FIT
       Fold B: train North 65% of FIT, validate South 35% of FIT
-    Each fold performs 2x coarse DE strictly on its training rows + bounded trust-region (`+/-0.25`)
-    fine CMA-ES + Powell polish strictly on its training rows, computing `z0_shift` ONLY on train rows!
+    Each fold builds its OWN soft-seeded DE pop strictly from its training rows `t_tr`,
+    plus bounded trust-region (`+/-0.25`) fine CMA-ES + Powell polish, computing `z0_shift` ONLY on train rows!
     """
     n_fit = fit_r1 - fit_r0
     ny_full, nx = dem_poisoned.shape
@@ -1192,6 +1347,8 @@ def _run_internal_spatial_cv(
             t_tr_c, nx_c, ny_c, dx_c, dy_c = t_tr, nx, ny_full, dx, dy
             noise_c = unit_noise_fine
 
+        sy_tr_center = t_tr.sy_prior_center
+
         def eval_tr_coarse(u_norm):
             u_c = np.clip(u_norm, 0.0, 1.0)
             u_phys = lo + u_c * span
@@ -1201,7 +1358,7 @@ def _run_internal_spatial_cv(
             if not res["diag"]["ok"]:
                 return 10.0
             loss_raw, _, _ = t_tr_c.evaluate_loss(res["eta"])
-            pri = compute_map_prior_penalty(p, model_name, target_full.Lx, target_full.Ly)
+            pri = compute_map_prior_penalty(p, model_name, target_full.Lx, target_full.Ly, sy_center=sy_tr_center)
             return float(loss_raw + pri)
 
         def eval_tr_fine(u_norm):
@@ -1213,15 +1370,17 @@ def _run_internal_spatial_cv(
             if not res["diag"]["ok"]:
                 return 10.0
             loss_raw, _, _ = t_tr.evaluate_loss(res["eta"])
-            pri = compute_map_prior_penalty(p, model_name, target_full.Lx, target_full.Ly)
+            pri = compute_map_prior_penalty(p, model_name, target_full.Lx, target_full.Ly, sy_center=sy_tr_center)
             return float(loss_raw + pri)
 
+        rng_cv = np.random.default_rng(int(seed) * 1009 + f_idx * 97 + 13)
+        cv_init = _build_soft_seeded_init(names, bounds, t_tr, model_name, bcfg["cv_n_pop"], rng_cv)
         res_de = differential_evolution(
             eval_tr_coarse,
             bounds=norm_bounds,
-            seed=int(seed) * 1009 + f_idx * 97 + 13,
+            init=cv_init,
+            seed=int(seed) * 1009 + f_idx * 97 + 17,
             maxiter=bcfg["cv_de_iter"],
-            popsize=bcfg["cv_de_pop"],
             tol=2e-3,
             mutation=(0.5, 1.0),
             recombination=0.75,
@@ -1251,7 +1410,7 @@ def _run_internal_spatial_cv(
         else:
             _, z0_tr, _ = t_tr.evaluate_loss(sim_f["eta"])
             l_va_raw, _, _ = t_va.evaluate_loss(sim_f["eta"], fixed_z0_shift=z0_tr)
-            pri_f = compute_map_prior_penalty(p_f, model_name, target_full.Lx, target_full.Ly)
+            pri_f = compute_map_prior_penalty(p_f, model_name, target_full.Lx, target_full.Ly, sy_center=sy_tr_center)
             fold_losses[fname] = float(l_va_raw + pri_f)
 
     L_cv = 0.5 * (fold_losses["A"] + fold_losses["B"])
@@ -1310,6 +1469,7 @@ def fit_single_candidate(
     ones_n = np.ones(k_active, dtype=np.float64)
 
     basin_archive = []
+    sy_center = target.sy_prior_center
 
     def eval_de(u_norm):
         u_c = np.clip(u_norm, 0.0, 1.0)
@@ -1320,7 +1480,7 @@ def fit_single_candidate(
         if not res["diag"]["ok"]:
             return 10.0
         l_raw, _, _ = target_c.evaluate_loss(res["eta"])
-        pri = compute_map_prior_penalty(p, model_name, target.Lx, target.Ly)
+        pri = compute_map_prior_penalty(p, model_name, target.Lx, target.Ly, sy_center=sy_center)
         val = float(l_raw + pri)
         if len(basin_archive) < 24 or val < basin_archive[-1][0]:
             basin_archive.append((val, u_c.copy()))
@@ -1329,12 +1489,14 @@ def fit_single_candidate(
                 basin_archive.pop()
         return val
 
+    rng_de = np.random.default_rng(int(seed) * 37 + 13)
+    init_pop = _build_soft_seeded_init(names, bounds, target, model_name, bcfg["de_n_pop"], rng_de)
     de_res = differential_evolution(
         eval_de,
         bounds=norm_bounds,
+        init=init_pop,
         seed=int(seed) * 37 + 17,
         maxiter=bcfg["de_iter"],
-        popsize=bcfg["de_pop"],
         tol=1e-3,
         mutation=(0.5, 1.0),
         recombination=0.75,
@@ -1360,7 +1522,7 @@ def fit_single_candidate(
         if not res["diag"]["ok"]:
             return 10.0
         l_raw, _, _ = target.evaluate_loss(res["eta"])
-        pri = compute_map_prior_penalty(p, model_name, target.Lx, target.Ly)
+        pri = compute_map_prior_penalty(p, model_name, target.Lx, target.Ly, sy_center=sy_center)
         return float(l_raw + pri)
 
     best_u = distinct_starts[0]
@@ -1397,13 +1559,13 @@ def fit_single_candidate(
     params["z0M"] = float(cfg_final.z0)
     res_final = run_simulation(cfg_final, unit_noise=unit_noise)
     l_raw_f, z0_chk, loss_parts = target.evaluate_loss(res_final["eta"], fixed_z0_shift=0.0)
-    l_prior = compute_map_prior_penalty(params, model_name, target.Lx, target.Ly)
+    l_prior = compute_map_prior_penalty(params, model_name, target.Lx, target.Ly, sy_center=sy_center)
     L_fit_full = float(l_raw_f + l_prior)
 
     if run_cv:
         L_cv, fold_losses = _run_internal_spatial_cv(
             dem_poisoned, fit_r0, fit_r1, dx, dy, model_name, domain_class,
-            target, bounds, unpack_fn, unit_noise, seed, bcfg,
+            target, names, bounds, unpack_fn, unit_noise, seed, bcfg,
         )
     else:
         L_cv = L_fit_full
@@ -1554,7 +1716,8 @@ def simulate_at_resolution(
     c.sy = float(params.get("sy", 0.0))
 
     if model_name == "M0_DIFFUSION":
-        c.mfd_p = 1.5; c.mfd_p_chan = 10.0; c.A_trans = 4.0e4; c.mech_id = 0; c.noise_rms = 1.5
+        c.mfd_p = 1.5; c.mfd_p_chan = 10.0; c.A_trans = 4.0e4; c.mech_id = 0
+        c.noise_rms = float(params.get("noise_rms", 0.5))
         c.K_r = float(params["K_r"]); c.K_s = 1.5 * c.K_r; c.V_settle = float(params["V_settle"])
         c.A_crit = float(params["A_crit"]); c.D_hill = float(params["D_hill"]); c.S_crit = float(params["S_crit"])
     elif model_name == "M1_CURVED_FAULT":

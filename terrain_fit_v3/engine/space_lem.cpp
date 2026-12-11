@@ -506,9 +506,9 @@ static void precompute_tectonics(const SimConfig& cfg, Workspace& ws) {
                 double horst_prof = 1.0;
                 if (cfg.range_convex_shoulder != 0) {
                     // Broad-shouldered convex asymmetric horst profile (0 extra DOF, 0.0 m y-mirror invariant):
-                    // Keeps western frontal shoulder >= gamma_sh * A_tot (0.72) while peaking at 1.00 at xi_peak.
+                    // Keeps western frontal shoulder >= gamma_sh * A_tot (0.62) while peaking at 1.00 at xi_peak.
                     const double xi_peak = std::clamp(0.50 + 0.40 * cfg.range_asym, 0.25, 0.85);
-                    constexpr double gamma_sh = 0.72;
+                    constexpr double gamma_sh = 0.62;
                     const double expo = std::log(0.5) / std::log(xi_peak);
                     const double xi_tilde = (frac_x <= 0.0) ? 0.0
                                           : ((frac_x >= 1.0) ? 1.0 : std::pow(frac_x, expo));

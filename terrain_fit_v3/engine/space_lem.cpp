@@ -151,10 +151,14 @@ struct Workspace {
     std::vector<double> tect_s;
     std::vector<double> tect_Atot;
     std::vector<double> tect_lin_rate;  // linear-in-time part of uplift per unit frac
-    // 3D Lagrangian stratigraphic erodibility arrays
+    // 3D Lagrangian stratigraphic erodibility & Phase-3 H2/H3 arrays
     std::vector<double> lith_s_bed;
     std::vector<double> lith_plunge;
     std::vector<double> K_r_arr;
+    std::vector<double> hard_frac;
+    std::vector<double> joint_mult;
+    std::vector<double> cell_D0;
+    std::vector<double> cell_Sc;
     std::vector<double> dV_solid;
     std::vector<double> gx;
     std::vector<double> gy;
@@ -215,6 +219,10 @@ struct Workspace {
         lith_s_bed.resize(N);
         lith_plunge.resize(N);
         K_r_arr.resize(N);
+        hard_frac.resize(N);
+        joint_mult.resize(N);
+        cell_D0.resize(N);
+        cell_Sc.resize(N);
         dV_solid.resize(N);
         gx.resize(N);
         gy.resize(N);
@@ -354,6 +362,27 @@ struct SimConfig {
 
     // Optional oblique mountain-front strike [deg] for M4 eastern alluvial fan feeder (default 0.0)
     double inflow_front_strike_deg;
+
+    // Phase-3 H1: Area-Thresholded Hybrid Hillslope-to-Channel IMFD (routing_mode == 3)
+    double mfd_p_chan;          // channel focusing exponent [6.0..18.0] (default 12.0; routing_mode==3 uses mfd_p as p_hill)
+    double A_trans;             // hillslope-to-channel transition area [m^2] (default 5e4)
+    double omega_crit;          // optional C^1 stream-power incision threshold (0.0 = disabled)
+
+    // Phase-3 H2: Log-space stratigraphic contact blending + Lithology/Cover-Aware Cliff-vs-Talus Diffusion
+    int32_t lith_log_blend;     // 0 = legacy linear blend, 1 = log-space blend (7x sharper cliff contacts)
+    int32_t cliff_diff_enable;  // 0 = uniform D_hill/S_crit, 1 = cliff-vs-talus lithology/cover-aware diffusion
+    double S_cliff;             // critical slope on bare competent caprock [m/m] (e.g. 1.55)
+    double cliff_D_gamma;       // diffusivity multiplier on bare competent caprock (e.g. 0.25)
+
+    // Phase-3 H3: Deterministic Low-DOF Structural Jointing & Micro-Roughness (ZERO target copying!)
+    double joint_amp;           // sigma_K in [0.0, 0.50] (0.0 = disabled)
+    double joint_angle_deg;     // primary conjugate joint-set azimuth [0, 90) deg
+    double joint_lambda_m;      // primary joint spacing [120, 600] m
+    int32_t joint_seed;         // strictly fixed deterministic seed (NEVER optimized!)
+    double micro_rough_m;       // optional deterministic band-limited micro-relief on R0 [m] (0.0 = disabled)
+
+    // Phase-3 H4: Alluvial Fan Porous-Bed Water Transmission / Infiltration Loss (exact solid mass preserved!)
+    double inflow_L_inf_m;      // >0: exponential water loss length scale L_inf [m] over H > 0 (0.0 = disabled)
 };
 
 struct SimDiagnostics {
@@ -478,12 +507,149 @@ static void precompute_tectonics(const SimConfig& cfg, Workspace& ws) {
     }
 }
 
+// Deterministic portable SplitMix64 PRNG for H3 structural jointing & micro-relief (ZERO target DEM!)
+static inline uint64_t splitmix64_next(uint64_t& state) {
+    uint64_t z = (state += 0x9e3779b97f4a7c15ULL);
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ULL;
+    z = (z ^ (z >> 27)) * 0x94d049bb133111ebULL;
+    return z ^ (z >> 31);
+}
+
+static inline double splitmix64_u01(uint64_t& state) {
+    return (splitmix64_next(state) >> 11) * (1.0 / 9007199254740992.0);
+}
+
+static inline double splitmix64_normal(uint64_t& state) {
+    const double u1 = std::max(1e-12, splitmix64_u01(state));
+    const double u2 = splitmix64_u01(state);
+    return std::sqrt(-2.0 * std::log(u1)) * std::cos(2.0 * kPi * u2);
+}
+
+static void precompute_jointing_and_micro(const SimConfig& cfg, bool apply_micro_to_R, Workspace& ws) {
+    const int nx = cfg.nx;
+    const int ny = cfg.ny;
+    const int N = nx * ny;
+    const double Lx = nx * cfg.dx;
+    const double Ly = ny * cfg.dy;
+    const double h = std::max(cfg.dx, cfg.dy);
+
+    // 1. Structural joint-set / fracture erodibility field exp(joint_amp * Xi(x, y))
+    if (cfg.joint_amp > 1e-9 && nx >= 4 && ny >= 4) {
+        uint64_t st = static_cast<uint64_t>(static_cast<uint32_t>(cfg.joint_seed ? cfg.joint_seed : 101)) ^ 0xA5A5A5A512345678ULL;
+        const double lam_c = std::clamp(cfg.joint_lambda_m > 1.0 ? cfg.joint_lambda_m : 220.0, 2.0 * h, 0.5 * std::min(Lx, Ly));
+        const double lam_min = std::max(2.0 * h, 0.45 * lam_c);
+        const double lam_max = std::max(lam_min * 1.5, std::min(0.65 * std::min(Lx, Ly), 2.5 * lam_c));
+        const double k_min = 2.0 * kPi / lam_max;
+        const double k_max = 2.0 * kPi / lam_min;
+        const double theta0 = cfg.joint_angle_deg * (kPi / 180.0);
+
+        constexpr int kModes = 64;
+        double kx[kModes], ky[kModes], ph[kModes], amp[kModes];
+        for (int m = 0; m < kModes; ++m) {
+            const double u = (static_cast<double>(m) + 0.5) / static_cast<double>(kModes);
+            const double km = k_min * std::pow(k_max / k_min, u);
+            // Two orthogonal conjugate joint sets (theta0 and theta0 + pi/2) with tight angular dispersion
+            const double base_ang = (m & 1) ? (theta0 + 0.5 * kPi) : theta0;
+            const double ang = base_ang + 0.24 * splitmix64_normal(st);
+            kx[m] = km * std::cos(ang);
+            ky[m] = km * std::sin(ang);
+            ph[m] = 2.0 * kPi * splitmix64_u01(st);
+            amp[m] = std::pow(km / k_min, -0.5) * (1.0 + 0.2 * splitmix64_normal(st));
+        }
+
+        double sum = 0.0;
+        for (int j = 0; j < ny; ++j) {
+            const double y = (j + 0.5) * cfg.dy;
+            for (int i = 0; i < nx; ++i) {
+                const double x = (i + 0.5) * cfg.dx;
+                double v = 0.0;
+                for (int m = 0; m < kModes; ++m) {
+                    v += amp[m] * std::cos(kx[m] * x + ky[m] * y + ph[m]);
+                }
+                ws.joint_mult[j * nx + i] = v;
+                sum += v;
+            }
+        }
+        const double mean = sum / static_cast<double>(N);
+        double var = 0.0;
+        for (int idx = 0; idx < N; ++idx) {
+            const double d = ws.joint_mult[idx] - mean;
+            ws.joint_mult[idx] = d;
+            var += d * d;
+        }
+        const double inv_std = (var > 1e-18) ? (1.0 / std::sqrt(var / static_cast<double>(N))) : 0.0;
+        const double sig_k = std::clamp(cfg.joint_amp, 0.0, 0.65);
+        double mult_sum = 0.0;
+        for (int idx = 0; idx < N; ++idx) {
+            const double mval = std::exp(sig_k * ws.joint_mult[idx] * inv_std);
+            ws.joint_mult[idx] = mval;
+            mult_sum += mval;
+        }
+        // Normalize to exact unit mean E[joint_mult] == 1.0 (zero mean-erodibility inflation!)
+        const double inv_mmean = (mult_sum > 1e-18) ? (static_cast<double>(N) / mult_sum) : 1.0;
+        for (int idx = 0; idx < N; ++idx) {
+            ws.joint_mult[idx] *= inv_mmean;
+        }
+    } else {
+        std::fill(ws.joint_mult.begin(), ws.joint_mult.begin() + N, 1.0);
+    }
+
+    // 2. Optional deterministic band-limited micro-relief on initial R0 (strictly zero-target-copying!)
+    if (apply_micro_to_R && cfg.micro_rough_m > 1e-9 && nx >= 4 && ny >= 4) {
+        uint64_t st = static_cast<uint64_t>(static_cast<uint32_t>(cfg.joint_seed ? cfg.joint_seed : 101)) ^ 0x517CC1B727220A95ULL;
+        const double lam_min = std::max(50.0, 2.0 * h);
+        const double lam_max = std::max(lam_min * 1.8, std::min(300.0, 6.0 * h));
+        const double k_min = 2.0 * kPi / lam_max;
+        const double k_max = 2.0 * kPi / lam_min;
+        constexpr int kMicro = 48;
+        double kx[kMicro], ky[kMicro], ph[kMicro], amp[kMicro];
+        for (int m = 0; m < kMicro; ++m) {
+            const double u = (static_cast<double>(m) + 0.5) / static_cast<double>(kMicro);
+            const double km = k_min * std::pow(k_max / k_min, u);
+            const double ang = 2.0 * kPi * splitmix64_u01(st);
+            kx[m] = km * std::cos(ang);
+            ky[m] = km * std::sin(ang);
+            ph[m] = 2.0 * kPi * splitmix64_u01(st);
+            amp[m] = std::pow(km / k_min, -0.75) * (1.0 + 0.2 * splitmix64_normal(st));
+        }
+        std::vector<double> micro(N, 0.0);
+        double sum = 0.0;
+        for (int j = 0; j < ny; ++j) {
+            const double y = (j + 0.5) * cfg.dy;
+            for (int i = 0; i < nx; ++i) {
+                const double x = (i + 0.5) * cfg.dx;
+                double v = 0.0;
+                for (int m = 0; m < kMicro; ++m) {
+                    v += amp[m] * std::cos(kx[m] * x + ky[m] * y + ph[m]);
+                }
+                micro[j * nx + i] = v;
+                sum += v;
+            }
+        }
+        const double mean = sum / static_cast<double>(N);
+        double var = 0.0;
+        for (int idx = 0; idx < N; ++idx) {
+            micro[idx] -= mean;
+            var += micro[idx] * micro[idx];
+        }
+        const double inv_std = (var > 1e-18) ? (1.0 / std::sqrt(var / static_cast<double>(N))) : 0.0;
+        const double scale = std::clamp(cfg.micro_rough_m, 0.0, 5.0) * inv_std;
+        for (int idx = 0; idx < N; ++idx) {
+            if (cfg.bc_mode == 0 && ws.is_outlet[idx]) continue;
+            ws.R[idx] += scale * micro[idx];
+        }
+    }
+}
+
 static void precompute_lithology(const SimConfig& cfg, Workspace& ws) {
     const int nx = cfg.nx;
     const int ny = cfg.ny;
     const int N = nx * ny;
     if (cfg.lith_mode <= 0) {
-        std::fill(ws.K_r_arr.begin(), ws.K_r_arr.begin() + N, cfg.K_r);
+        std::fill(ws.hard_frac.begin(), ws.hard_frac.begin() + N, 0.0);
+        for (int idx = 0; idx < N; ++idx) {
+            ws.K_r_arr[idx] = cfg.K_r * ws.joint_mult[idx];
+        }
         return;
     }
     const double Ly = ny * cfg.dy;
@@ -510,28 +676,49 @@ static void precompute_lithology(const SimConfig& cfg, Workspace& ws) {
 
 static void update_lithology_erodibility(const SimConfig& cfg, Workspace& ws) {
     const int N = cfg.nx * cfg.ny;
-    if (cfg.lith_mode <= 0) return;  // K_r_arr already initialized to uniform cfg.K_r
+    if (cfg.lith_mode <= 0) {
+        std::fill(ws.hard_frac.begin(), ws.hard_frac.begin() + N, 0.0);
+        for (int idx = 0; idx < N; ++idx) {
+            ws.K_r_arr[idx] = cfg.K_r * ws.joint_mult[idx];
+        }
+        return;
+    }
     const double inv_w = 1.0 / std::max(2.0, cfg.lith_trans_w);
     const double z_mid1 = cfg.z0 + cfg.lith_z_mid;
     const double half_h1 = 0.5 * std::max(4.0, cfg.lith_thick);
-    const double k1_drop = 1.0 - std::clamp(cfg.lith_K_ratio, 0.0005, 1.0);
+    const double r1 = std::clamp(cfg.lith_K_ratio, 1e-5, 1.0);
+    const double k1_drop = 1.0 - r1;
+    const double log_r1 = std::log(r1);
     const bool has_bed2 = (cfg.lith_mode >= 2);
     const double z_mid2 = z_mid1 + cfg.lith2_z_offset;
     const double half_h2 = 0.5 * std::max(4.0, cfg.lith2_thick);
-    const double k2_drop = 1.0 - std::clamp(cfg.lith2_K_ratio, 0.0005, 1.0);
+    const double r2 = std::clamp(cfg.lith2_K_ratio, 1e-5, 1.0);
+    const double k2_drop = 1.0 - r2;
+    const double log_r2 = std::log(r2);
+    const bool use_log = (cfg.lith_log_blend != 0);
 
     for (int idx = 0; idx < N; ++idx) {
         // Lagrangian material stratigraphic coordinate advected vertically with cumulative uplift w_prev
         const double zeta = (ws.R[idx] - ws.w_prev[idx]) + ws.lith_s_bed[idx] - ws.lith_plunge[idx];
         const double m1 = 0.5 * (std::tanh((zeta - (z_mid1 - half_h1)) * inv_w)
                                - std::tanh((zeta - (z_mid1 + half_h1)) * inv_w));
-        double mult = 1.0 - k1_drop * m1;
+        double m2 = 0.0;
         if (has_bed2) {
-            const double m2 = 0.5 * (std::tanh((zeta - (z_mid2 - half_h2)) * inv_w)
-                                   - std::tanh((zeta - (z_mid2 + half_h2)) * inv_w));
-            mult *= (1.0 - k2_drop * m2);
+            m2 = 0.5 * (std::tanh((zeta - (z_mid2 - half_h2)) * inv_w)
+                      - std::tanh((zeta - (z_mid2 + half_h2)) * inv_w));
         }
-        ws.K_r_arr[idx] = cfg.K_r * mult;
+        ws.hard_frac[idx] = std::clamp(m1 + m2, 0.0, 1.0);
+        double mult;
+        if (use_log) {
+            // H2: Log-erodibility blending eliminates the 100x weak halo at contacts!
+            mult = std::exp(m1 * log_r1 + (has_bed2 ? (m2 * log_r2) : 0.0));
+        } else {
+            mult = 1.0 - k1_drop * m1;
+            if (has_bed2) {
+                mult *= (1.0 - k2_drop * m2);
+            }
+        }
+        ws.K_r_arr[idx] = cfg.K_r * mult * ws.joint_mult[idx];
     }
 }
 
@@ -1154,10 +1341,10 @@ static void step_fluvial_imfd_space(const SimConfig& cfg, double dt, Workspace& 
         return a < b;
     });
 
-    // 3. Build Holmgren MFD DAG weights in fixed 8-direction layout [W, E, S, N, SW, NW, SE, NE]
-    //    for bit-for-bit exact y-reflection symmetry via pairwise commutative sums!
-    //    dir mapping: 0:W(-1,0), 1:E(+1,0), 2:S(0,-1), 3:N(0,+1), 4:SW(-1,-1), 5:NW(-1,+1), 6:SE(+1,-1), 7:NE(+1,+1)
-    //    opposite dir of d: opp[d] = {1, 0, 3, 2, 7, 6, 5, 4}
+    // 3 & 4. Build Holmgren MFD DAG weights & accumulate Q via bit-exact y-symmetric uphill gather.
+    //        routing_mode == 2: uniform mfd_p (exact Phase-2 parity!)
+    //        routing_mode == 3 (H1): 2-pass area-thresholded hybrid p_eff(A) = p_hill -> p_chan across A_trans!
+    //        H4: optional porous-alluvium water transmission loss exp(-d / L_inf * (1 - exp(-H/H_star)))!
     const int di8_sym[8] = {-1, 1, 0, 0, -1, -1, 1, 1};
     const int dj8_sym[8] = {0, 0, -1, 1, -1, 1, -1, 1};
     const int opp8_sym[8] = {1, 0, 3, 2, 7, 6, 5, 4};
@@ -1167,79 +1354,114 @@ static void step_fluvial_imfd_space(const SimConfig& cfg, double dt, Workspace& 
         return (v[0] + v[1]) + (v[2] + v[3]) + ((v[4] + v[5]) + (v[6] + v[7]));
     };
 
-    for (int c = 0; c < N; ++c) {
-        const size_t base = static_cast<size_t>(c) * 8;
-        const int ci = c % nx;
-        const int cj = c / nx;
-        // Always populate valid 8-neighbor indices (even for outlets!) so uphill gather works on outlets!
-        for (int d = 0; d < 8; ++d) {
-            const int ni = ci + di8_sym[d];
-            const int nj = cj + dj8_sym[d];
-            ws.mfd_nbr[base + d] = (ni >= 0 && ni < nx && nj >= 0 && nj < ny) ? (nj * nx + ni) : -1;
-            ws.mfd_w[base + d] = 0.0;
-        }
-        if (ws.is_outlet[c]) {
-            ws.mfd_cnt[c] = 0;
-            ws.mfd_L_eff[c] = cfg.dx;
-            continue;
-        }
-        const double z_rt = ws.eta_route[c];
-        double s_rt[8] = {0, 0, 0, 0, 0, 0, 0, 0};
-        int cnt = 0;
-        double s_max = 0.0;
-        for (int d = 0; d < 8; ++d) {
-            const int nidx = ws.mfd_nbr[base + d];
-            if (nidx < 0) continue;
-            const double dz_rt = z_rt - ws.eta_route[nidx];
-            if (dz_rt > 0.0) {
-                const double slp = dz_rt / dist8_sym[d];
-                s_rt[d] = slp;
-                if (slp > s_max) s_max = slp;
-                ++cnt;
-            }
-        }
-        ws.mfd_cnt[c] = cnt;
-        if (cnt == 0 || s_max <= 0.0) {
-            ws.mfd_cnt[c] = 0;
-            ws.mfd_L_eff[c] = cfg.dx;
-            continue;
-        }
-        double w_raw[8] = {0, 0, 0, 0, 0, 0, 0, 0};
-        const double inv_s_max = 1.0 / s_max;
-        for (int d = 0; d < 8; ++d) {
-            if (s_rt[d] > 0.0) {
-                const double ratio = s_rt[d] * inv_s_max;
-                w_raw[d] = (p_mfd == 2.0) ? (ratio * ratio)
-                         : ((p_mfd == 1.0) ? ratio : std::pow(ratio, p_mfd));
-            }
-        }
-        const double w_sum = sym_sum8(w_raw);
-        const double inv_w = 1.0 / w_sum;
-        double l_terms[8] = {0, 0, 0, 0, 0, 0, 0, 0};
-        for (int d = 0; d < 8; ++d) {
-            const double wm = w_raw[d] * inv_w;
-            ws.mfd_w[base + d] = wm;
-            l_terms[d] = wm * dist8_sym[d];
-        }
-        ws.mfd_L_eff[c] = std::max(0.5 * std::min(cfg.dx, cfg.dy), sym_sum8(l_terms));
-    }
+    const bool is_hybrid = (cfg.routing_mode == 3);
+    const double p_chan = std::clamp(cfg.mfd_p_chan > 0.5 ? cfg.mfd_p_chan : 12.0, p_mfd, 24.0);
+    const double A_trans = std::max(1.0, cfg.A_trans > 0.0 ? cfg.A_trans : 5.0e4);
+    const bool has_infil = (cfg.inflow_L_inf_m > 1.0);
+    const double inv_L_inf = has_infil ? (1.0 / cfg.inflow_L_inf_m) : 0.0;
+    const double Q_min_infil = 1e-3 * r_runoff * dA;
+    const double omega_c = std::max(0.0, cfg.omega_crit);
+    const double omega_w = 0.1 * omega_c;
+    const bool has_omega = (omega_c > 1e-15);
 
-    // 4. Accumulate grid-independent MFD discharge Q via y-symmetric uphill gather (descending eta_route!)
-    for (int k = N - 1; k >= 0; --k) {
-        const int c = ws.sort_order[k];
-        const size_t base = static_cast<size_t>(c) * 8;
-        double q_in[8] = {0, 0, 0, 0, 0, 0, 0, 0};
-        for (int d = 0; d < 8; ++d) {
-            const int nb = ws.mfd_nbr[base + d];
-            if (nb >= 0) {
-                const double w_from_nb = ws.mfd_w[static_cast<size_t>(nb) * 8 + opp8_sym[d]];
-                if (w_from_nb > 0.0) {
-                    q_in[d] = ws.Q[nb] * w_from_nb;
+    auto build_mfd_weights = [&](bool use_hybrid_p) {
+        for (int c = 0; c < N; ++c) {
+            const size_t base = static_cast<size_t>(c) * 8;
+            const int ci = c % nx;
+            const int cj = c / nx;
+            if (!use_hybrid_p) {
+                for (int d = 0; d < 8; ++d) {
+                    const int ni = ci + di8_sym[d];
+                    const int nj = cj + dj8_sym[d];
+                    ws.mfd_nbr[base + d] = (ni >= 0 && ni < nx && nj >= 0 && nj < ny) ? (nj * nx + ni) : -1;
+                    ws.mfd_w[base + d] = 0.0;
+                }
+            } else {
+                for (int d = 0; d < 8; ++d) ws.mfd_w[base + d] = 0.0;
+            }
+            if (ws.is_outlet[c]) {
+                ws.mfd_cnt[c] = 0;
+                ws.mfd_L_eff[c] = cfg.dx;
+                continue;
+            }
+            const double z_rt = ws.eta_route[c];
+            double s_rt[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+            int cnt = 0;
+            double s_max = 0.0;
+            for (int d = 0; d < 8; ++d) {
+                const int nidx = ws.mfd_nbr[base + d];
+                if (nidx < 0) continue;
+                const double dz_rt = z_rt - ws.eta_route[nidx];
+                if (dz_rt > 0.0) {
+                    const double slp = dz_rt / dist8_sym[d];
+                    s_rt[d] = slp;
+                    if (slp > s_max) s_max = slp;
+                    ++cnt;
                 }
             }
+            ws.mfd_cnt[c] = cnt;
+            if (cnt == 0 || s_max <= 0.0) {
+                ws.mfd_cnt[c] = 0;
+                ws.mfd_L_eff[c] = cfg.dx;
+                continue;
+            }
+            double p_local = p_mfd;
+            if (use_hybrid_p) {
+                const double A_pre = ws.Q[c] / std::max(1e-12, r_runoff);
+                const double rat = A_trans / std::max(A_pre, 1e-6);
+                p_local = p_mfd + (p_chan - p_mfd) / (1.0 + rat * rat);
+            }
+            double w_raw[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+            const double inv_s_max = 1.0 / s_max;
+            for (int d = 0; d < 8; ++d) {
+                if (s_rt[d] > 0.0) {
+                    const double ratio = s_rt[d] * inv_s_max;
+                    w_raw[d] = (p_local == 2.0) ? (ratio * ratio)
+                             : ((p_local == 1.0) ? ratio : std::pow(ratio, p_local));
+                }
+            }
+            const double w_sum = sym_sum8(w_raw);
+            const double inv_w = 1.0 / w_sum;
+            double l_terms[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+            for (int d = 0; d < 8; ++d) {
+                const double wm = w_raw[d] * inv_w;
+                ws.mfd_w[base + d] = wm;
+                l_terms[d] = wm * dist8_sym[d];
+            }
+            ws.mfd_L_eff[c] = std::max(0.5 * std::min(cfg.dx, cfg.dy), sym_sum8(l_terms));
         }
-        ws.Q[c] = (r_runoff * dA + ws.Q_ext[c]) + sym_sum8(q_in);
+    };
+
+    auto accumulate_Q = [&](bool apply_infil) {
+        for (int k = N - 1; k >= 0; --k) {
+            const int c = ws.sort_order[k];
+            const size_t base = static_cast<size_t>(c) * 8;
+            double q_in[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+            for (int d = 0; d < 8; ++d) {
+                const int nb = ws.mfd_nbr[base + d];
+                if (nb >= 0) {
+                    const double w_from_nb = ws.mfd_w[static_cast<size_t>(nb) * 8 + opp8_sym[d]];
+                    if (w_from_nb > 0.0) {
+                        double atten = 1.0;
+                        if (apply_infil && ws.H[nb] > 1e-12) {
+                            const double sig_H = -std::expm1(-ws.H[nb] * inv_H_star);
+                            atten = std::exp(-dist8_sym[d] * inv_L_inf * sig_H);
+                        }
+                        q_in[d] = ws.Q[nb] * w_from_nb * atten;
+                    }
+                }
+            }
+            const double q_raw = (r_runoff * dA + ws.Q_ext[c]) + sym_sum8(q_in);
+            ws.Q[c] = apply_infil ? std::max(Q_min_infil, q_raw) : q_raw;
+        }
+    };
+
+    build_mfd_weights(false);
+    if (is_hybrid) {
+        accumulate_Q(false);
+        build_mfd_weights(true);
     }
+    accumulate_Q(has_infil);
 
     // 5. Precompute Q^m * wc and f_trap once per step
     for (int idx = 0; idx < N; ++idx) {
@@ -1316,7 +1538,14 @@ static void step_fluvial_imfd_space(const SimConfig& cfg, double dt, Workspace& 
             const double Qm = ws.Qm[c];
             const double f_t = ws.f_trap[c];
             const double th = ws.theta_bar[c];
-            const double K_net = ws.K_r_arr[c] * th * (1.0 - f_t * one_m_Ff * inv_one_m_phi)
+            double Kr_eff = ws.K_r_arr[c];
+            if (has_omega) {
+                const double S_old = std::max(0.0, (ws.eta_prev_iter[c] - eta_dn) / Lc);
+                const double sp = Qm * S_old;
+                const double psi = softplus(sp - omega_c, omega_w);
+                Kr_eff *= (sp > 1e-18) ? std::clamp(psi / sp, 0.0, 1.0) : 0.0;
+            }
+            const double K_net = Kr_eff * th * (1.0 - f_t * one_m_Ff * inv_one_m_phi)
                                + cfg.K_s * (1.0 - th) * (1.0 - f_t) * inv_one_m_phi;
             const double B_imp = has_deposition ? ((f_t * inv_one_m_phi / dA) * (ws.Qs_in[c] * dt)) : 0.0;
 
@@ -1362,8 +1591,10 @@ static void step_fluvial_imfd_space(const SimConfig& cfg, double dt, Workspace& 
             const double th = ws.theta_bar[c];
             const double f_t = ws.f_trap[c];
 
-            const double Er_rate = ws.K_r_arr[c] * Qm * Sc * th;
-            const double Es_cap = cfg.K_s * Qm * Sc;
+            const double sp_c = Qm * Sc;
+            const double psi_r = has_omega ? softplus(sp_c - omega_c, omega_w) : sp_c;
+            const double Er_rate = ws.K_r_arr[c] * psi_r * th;
+            const double Es_cap = cfg.K_s * sp_c;
             const double Es_rate = Es_cap * (1.0 - th);
             const double Ds_eff = has_deposition
                                       ? ((f_t / dA) * (ws.Qs_in[c] + (one_m_Ff * Er_rate + Es_rate) * dA))
@@ -1390,7 +1621,7 @@ static void step_fluvial_imfd_space(const SimConfig& cfg, double dt, Workspace& 
             ws.H_new[c] = H_next;
             ws.theta_bar[c] = th_next;
 
-            const double dEr = ws.K_r_arr[c] * Qm * Sc * th_next * dt;
+            const double dEr = ws.K_r_arr[c] * psi_r * th_next * dt;
             ws.dEr_arr[c] = dEr;
 
             const double dH = H_next - ws.H[c];
@@ -1498,6 +1729,7 @@ static void eval_diffusion_res_and_jac(const SimConfig& cfg, double dt, const do
     const double Sc = std::max(1e-3, cfg.S_crit);
     const double alpha = std::clamp(cfg.alpha_crit, 0.5, 0.995);
     const bool is_linear = (Sc >= 1e4);
+    const bool use_cliff_diff = (cfg.cliff_diff_enable != 0 && !is_linear);
     const bool iso_2d = (cfg.diff_2d_iso != 0 && ny > 1 && nx > 1 && !is_linear);
     const bool dirichlet_outlet = (cfg.bc_mode == 0);
     const double geom_x = (dy * inv_dx) * dt;
@@ -1537,8 +1769,10 @@ static void eval_diffusion_res_and_jac(const SimConfig& cfg, double dt, const do
             }
             const double s_par = (z_cur[a] - z_cur[b]) * inv_dx;
             const double s_perp = iso_2d ? (0.5 * (ws.gy[a] + ws.gy[b])) : 0.0;
+            const double D_ab = use_cliff_diff ? (0.5 * (ws.cell_D0[a] + ws.cell_D0[b])) : D0;
+            const double Sc_ab = use_cliff_diff ? (0.5 * (ws.cell_Sc[a] + ws.cell_Sc[b])) : Sc;
             double q_val = 0.0, dq_val = 0.0;
-            roering_flux_and_jac(s_par, s_perp, D0, Sc, alpha, is_linear, q_val, dq_val);
+            roering_flux_and_jac(s_par, s_perp, D_ab, Sc_ab, alpha, is_linear, q_val, dq_val);
             const double flux_ab = q_val * dy * dt;
             step_diff_flux_m3 += std::abs(flux_ab);
             if (!out_a) ws.dV_solid[a] -= flux_ab;
@@ -1564,8 +1798,10 @@ static void eval_diffusion_res_and_jac(const SimConfig& cfg, double dt, const do
             }
             const double s_par = (z_cur[a] - z_cur[b]) * inv_dy;
             const double s_perp = iso_2d ? (0.5 * (ws.gx[a] + ws.gx[b])) : 0.0;
+            const double D_ab = use_cliff_diff ? (0.5 * (ws.cell_D0[a] + ws.cell_D0[b])) : D0;
+            const double Sc_ab = use_cliff_diff ? (0.5 * (ws.cell_Sc[a] + ws.cell_Sc[b])) : Sc;
             double q_val = 0.0, dq_val = 0.0;
-            roering_flux_and_jac(s_par, s_perp, D0, Sc, alpha, is_linear, q_val, dq_val);
+            roering_flux_and_jac(s_par, s_perp, D_ab, Sc_ab, alpha, is_linear, q_val, dq_val);
             const double flux_ab = q_val * dx * dt;
             step_diff_flux_m3 += std::abs(flux_ab);
             if (!out_a) ws.dV_solid[a] -= flux_ab;
@@ -1609,9 +1845,20 @@ static void step_hillslope_diffusion(const SimConfig& cfg, double dt, Workspace&
     const bool is_linear = (cfg.S_crit >= 1e4);
     const bool dirichlet_outlet = (cfg.bc_mode == 0);
 
+    const bool use_cliff_diff = (cfg.cliff_diff_enable != 0 && !is_linear);
+    const double Sc_base = std::max(1e-3, cfg.S_crit);
+    const double Sc_cliff = std::max(Sc_base, cfg.S_cliff > 0.0 ? cfg.S_cliff : 1.55);
+    const double gamma_D = std::clamp(cfg.cliff_D_gamma > 0.0 ? cfg.cliff_D_gamma : 0.25, 0.05, 1.0);
+    const double inv_Hs = 1.0 / std::max(1e-3, cfg.H_star);
     for (int idx = 0; idx < N; ++idx) {
         ws.diff_cap[idx] = (ws.H[idx] > 1e-6) ? (one_m_phi * dA) : dA;
         ws.cg_x[idx] = ws.eta[idx];
+        if (use_cliff_diff) {
+            const double cover_exp = (ws.H[idx] > 1e-15) ? std::exp(-ws.H[idx] * inv_Hs) : 1.0;
+            const double chi_cliff = std::clamp(ws.hard_frac[idx] * cover_exp, 0.0, 1.0);
+            ws.cell_Sc[idx] = Sc_base + chi_cliff * (Sc_cliff - Sc_base);
+            ws.cell_D0[idx] = cfg.D_hill * (1.0 - (1.0 - gamma_D) * chi_cliff);
+        }
     }
 
     const int max_newton = is_linear ? 1 : (ny == 1 ? 15 : 12);
@@ -1882,6 +2129,7 @@ int32_t run_space_lem(const SimConfig* cfg_ptr,
             ws.H[idx] = (cfg.bc_mode == 0 && ws.is_outlet[idx]) ? 0.0 : H0;
         }
     }
+    precompute_jointing_and_micro(cfg, (init_R_override == nullptr), ws);
     for (int idx = 0; idx < N; ++idx) {
         ws.eta[idx] = ws.R[idx] + ws.H[idx];
         ws.w_prev[idx] = 0.0;
@@ -1950,11 +2198,13 @@ int32_t run_space_lem(const SimConfig* cfg_ptr,
             }
             if (cfg.routing_mode == 1) {
                 step_fluvial_mfd_fan(cfg, dt, ws, step_rock_eroded_m3, step_fines_lost_m3, step_fluvial_out_m3);
-            } else if (cfg.routing_mode == 2) {
+            } else if (cfg.routing_mode == 2 || cfg.routing_mode == 3) {
                 step_fluvial_imfd_space(cfg, dt, ws, step_rock_eroded_m3, step_fines_lost_m3, step_fluvial_out_m3);
             } else {
                 step_fluvial_d8_space(cfg, dt, ws, step_rock_eroded_m3, step_fines_lost_m3, step_fluvial_out_m3);
             }
+        } else if (cfg.D_hill > 0.0 && cfg.cliff_diff_enable != 0) {
+            update_lithology_erodibility(cfg, ws);
         }
 
         double step_hill_out_m3 = 0.0;

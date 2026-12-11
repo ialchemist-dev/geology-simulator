@@ -182,6 +182,143 @@ def test_2_engine_v1_v7():
     )
 
 
+def test_2b_engine_v8_v10():
+    """Phase-3 Engine Verification Gates V8 (H1), V9 (H2), and V10 (H3+H4)."""
+    from space_wrapper import make_default_config, run_simulation, generate_fractal_noise
+    from multiscale_metrics import _compute_1d_ns_washboard, evaluate_multiscale_terrain
+
+    # --- V8 (H1): Area-Thresholded Hybrid Hillslope-to-Channel IMFD (routing_mode = 3) ---
+    nx, ny, dx = 80, 60, 30.0
+    noise8 = generate_fractal_noise(nx, ny, dx, dx, beta=2.0, seed=31415)
+    x8 = (np.arange(nx) + 0.5) * dx
+    X8, _ = np.meshgrid(x8, np.arange(ny))
+    init_R8 = 1400.0 + 0.02 * X8 + 1.5 * noise8
+
+    def _mk_cuesta(rmode, p_hill=1.5, p_chan=12.0, A_tr=5.0e4, omega=0.0):
+        c = make_default_config(nx, ny, dx, dx, n_steps=45, duration_yr=1.0e6)
+        c.routing_mode = rmode; c.mfd_p = p_hill; c.mfd_p_chan = p_chan; c.A_trans = A_tr; c.omega_crit = omega
+        c.outlet_mask = 3; c.mech_id = 5; c.uniform_U = 5.5e-4
+        c.K_r = 4.5e-4; c.K_s = 9.0e-4; c.D_hill = 0.005; c.z0 = 1400.0; c.sx = 0.02
+        c.lith_mode = 1; c.lith_K_ratio = 0.01; c.lith_z_mid = -460.0
+        c.lith_thick = 120.0; c.lith_dip_deg = 13.0; c.lith_x0_m = 900.0
+        c.lith_log_blend = 1
+        return c
+
+    # 8a: Mass closure (< 1e-13) + exact 0.0 m y-mirror equivariance (pure IMFD) + dip-slope chatter suppression
+    r8_hyb = run_simulation(_mk_cuesta(3, p_hill=1.5, p_chan=12.0, A_tr=5.0e4, omega=0.002), init_R_override=init_R8, return_all=True)
+    assert r8_hyb["diag"]["max_step_rel_mass_residual"] < 1e-13, (
+        f"V8 mass residual failed: {r8_hyb['diag']['max_step_rel_mass_residual']}"
+    )
+    c8_nd = _mk_cuesta(3, p_hill=1.5, p_chan=12.0, A_tr=5.0e4, omega=0.002)
+    c8_nd.D_hill = 0.0
+    r8_nd_a = run_simulation(c8_nd, init_R_override=init_R8)
+    r8_nd_b = run_simulation(c8_nd, init_R_override=np.ascontiguousarray(init_R8[::-1, :]))
+    v8_mirror = float(np.max(np.abs(r8_nd_a["eta"] - r8_nd_b["eta"][::-1, :])))
+    assert v8_mirror == 0.0, f"V8 bit-exact y-mirror failed: {v8_mirror}"
+
+    wb_d8 = _compute_1d_ns_washboard(run_simulation(_mk_cuesta(0), init_R_override=init_R8)["eta"], dx)
+    wb_h1 = _compute_1d_ns_washboard(r8_hyb["eta"], dx)
+    wb_ratio_h1 = wb_h1 / 0.09
+    assert wb_h1 < 0.65 * wb_d8 and wb_ratio_h1 < 1.15, (
+        f"V8 dip-slope chatter failed: wb_h1={wb_h1:.4f} (ratio={wb_ratio_h1:.2f}), wb_d8={wb_d8:.4f}"
+    )
+
+    # 8b: Convergent trunk-valley sharpening vs uniform mfd_p=1.5 on an uplifting mountain block (A >> A_trans)
+    def _mk_mtn(rmode):
+        c = make_default_config(60, 44, 40.0, 40.0, n_steps=40, duration_yr=1.0e6)
+        c.routing_mode = rmode; c.mfd_p = 1.5; c.mfd_p_chan = 12.0; c.A_trans = 4.0e4
+        c.outlet_mask = 1; c.mech_id = 1; c.W_tot = 500.0; c.x0_m = 600.0; c.dip_deg = 55.0
+        c.K_r = 2.5e-5; c.K_s = 5.0e-5; c.V_settle = 1.0; c.D_hill = 0.010; c.z0 = 1000.0; c.sx = 0.02; c.noise_rms = 3.0
+        return c
+
+    noise8b = generate_fractal_noise(60, 44, 40.0, 40.0, beta=2.0, seed=777)
+    r8m_unif = run_simulation(_mk_mtn(2), unit_noise=noise8b, return_all=True)
+    r8m_hyb = run_simulation(_mk_mtn(3), unit_noise=noise8b, return_all=True)
+    # Hybrid H1 must focus trunk discharge & carve deeper sharper V-valleys (higher max Q & valley Laplacian!)
+    q_focus_ratio = float(np.quantile(r8m_hyb["Q"], 0.99) / max(1.0, np.quantile(r8m_unif["Q"], 0.99)))
+    v8_sharp_ratio = float(
+        np.quantile(ndimage.laplace(r8m_hyb["eta"][2:-2, 2:-2]), 0.96)
+        / max(1e-6, np.quantile(ndimage.laplace(r8m_unif["eta"][2:-2, 2:-2]), 0.96))
+    )
+    assert q_focus_ratio > 1.15 and v8_sharp_ratio > 1.10, (
+        f"V8 hybrid did not sharpen trunk canyons: q_focus={q_focus_ratio:.2f}, sharp={v8_sharp_ratio:.2f}"
+    )
+
+    # --- V9 (H2): Log-Space 4-Layer Stratigraphy + Lithology/Cover-Aware Cliff-vs-Talus Diffusion ---
+    def _mk_caprock(log_b, cliff_d, lith_m=2):
+        c = make_default_config(64, 40, 35.0, 35.0, n_steps=45, duration_yr=1.0e6)
+        c.routing_mode = 3; c.mfd_p = 1.5; c.mfd_p_chan = 12.0; c.A_trans = 2.5e4
+        c.outlet_mask = 1; c.mech_id = 1; c.W_tot = 380.0; c.x0_m = 600.0; c.dip_deg = 62.0
+        c.K_r = 1.8e-4; c.K_s = 2.0e-4; c.V_settle = 1.0; c.A_crit = 1.0e4
+        c.D_hill = 0.016; c.S_crit = 0.68; c.z0 = 1000.0; c.sx = 0.005
+        c.lith_mode = lith_m; c.lith_K_ratio = 0.005; c.lith_z_mid = -40.0; c.lith_thick = 75.0
+        c.lith_dip_deg = 0.0; c.lith_trans_w = 10.0; c.lith_x0_m = 600.0
+        c.lith2_z_offset = -180.0; c.lith2_thick = 65.0; c.lith2_K_ratio = 0.008
+        c.lith_log_blend = log_b; c.cliff_diff_enable = cliff_d; c.S_cliff = 1.65; c.cliff_D_gamma = 0.20
+        return c
+
+    noise9 = generate_fractal_noise(64, 40, 35.0, 35.0, beta=2.0, seed=909)
+    r9_lin = run_simulation(_mk_caprock(0, 0, lith_m=2), unit_noise=noise9)
+    r9_h2 = run_simulation(_mk_caprock(1, 1, lith_m=2), unit_noise=noise9)
+    assert r9_h2["diag"]["max_step_rel_mass_residual"] < 1e-13, (
+        f"V9 mass residual failed: {r9_h2['diag']['max_step_rel_mass_residual']}"
+    )
+    gy_l, gx_l = np.gradient(r9_lin["eta"], 35.0, 35.0)
+    gy_h, gx_h = np.gradient(r9_h2["eta"], 35.0, 35.0)
+    s_l = np.hypot(gx_l, gy_l); s_h = np.hypot(gx_h, gy_h)
+    q95_ratio = float(np.quantile(s_h, 0.95) / max(1e-6, np.quantile(s_l, 0.95)))
+    bench_frac = float(np.mean(s_h <= 0.08))
+    assert q95_ratio > 1.20 and bench_frac > 0.20, (
+        f"V9 cliff-bench contrast failed: q95_ratio={q95_ratio:.3f}, bench_frac={bench_frac:.3f}"
+    )
+
+    # --- V10 (H3 Jointing + H4 Fan Porous Infiltration Loss) ---
+    # V10a: H4 fan infiltration mass closure (< 1e-13) + increased proximal-to-distal concavity vs L_inf=0
+    def _mk_fan(L_inf):
+        c = make_default_config(56, 40, 30.0, 30.0, n_steps=60, duration_yr=1.0e6)
+        c.routing_mode = 3; c.mfd_p = 1.4; c.mfd_p_chan = 8.0; c.A_trans = 1.5e5
+        c.outlet_mask = 1; c.bc_mode = 2; c.mech_id = 4
+        c.z0 = 1520.0; c.sx = 0.015; c.H0 = 2.0; c.K_s = 1.2e-5; c.K_r = 2.4e-6
+        c.V_settle = 2.5; c.A_crit = 1.5e4; c.D_hill = 0.012
+        c.n_inflows = 2
+        c.inflow_edge[0] = 0; c.inflow_pos[0] = 450.0; c.inflow_d_apex[0] = 240.0
+        c.inflow_sigma[0] = 1400.0; c.inflow_p_fan[0] = 1.3; c.inflow_A_ext[0] = 6.0e6; c.inflow_beta_sed[0] = 0.008
+        c.inflow_edge[1] = 0; c.inflow_pos[1] = 850.0; c.inflow_d_apex[1] = 240.0
+        c.inflow_sigma[1] = 1400.0; c.inflow_p_fan[1] = 1.3; c.inflow_A_ext[1] = 3.0e6; c.inflow_beta_sed[1] = 0.008
+        c.inflow_front_strike_deg = -8.0
+        c.inflow_L_inf_m = L_inf
+        return c
+
+    r10_noinf = run_simulation(_mk_fan(0.0), return_all=True)
+    r10_inf = run_simulation(_mk_fan(800.0), return_all=True)
+    assert r10_inf["diag"]["max_step_rel_mass_residual"] < 1e-13, (
+        f"V10a H4 fan infiltration mass residual failed: {r10_inf['diag']['max_step_rel_mass_residual']}"
+    )
+    # Infiltration must reduce down-fan Q and deposit more alluvium on the fan (higher mean H & concavity)
+    assert float(np.mean(r10_inf["Q"])) < 0.70 * float(np.mean(r10_noinf["Q"])), "V10a Q infiltration decay too weak"
+    assert float(np.mean(r10_inf["H"])) > float(np.mean(r10_noinf["H"])), "V10a fan aggradation did not increase with L_inf"
+
+    # V10b: H3 structural jointing deterministic 0.0 m repeatability + nucleated local texture on uniform ramp
+    c10_hom = _mk_mtn(3); c10_hom.noise_rms = 0.3
+    c10_jnt = _mk_mtn(3); c10_jnt.noise_rms = 0.3
+    c10_jnt.joint_amp = 0.45; c10_jnt.joint_angle_deg = 28.0; c10_jnt.joint_lambda_m = 220.0; c10_jnt.joint_seed = 101
+    r10_hom = run_simulation(c10_hom, unit_noise=noise8b)
+    r10_j1 = run_simulation(c10_jnt, unit_noise=noise8b)
+    r10_j2 = run_simulation(c10_jnt, unit_noise=noise8b)
+    assert float(np.max(np.abs(r10_j1["eta"] - r10_j2["eta"]))) == 0.0, "V10b jointing not deterministic!"
+    assert r10_j1["diag"]["max_step_rel_mass_residual"] < 1e-13, "V10b jointing mass residual failed"
+    m10 = evaluate_multiscale_terrain(r10_hom["eta"], r10_j1["eta"], 40.0, 40.0)
+    psd_gain = m10["partitions"]["FULL"]["psd_local_ratio_60_250m"]
+    assert psd_gain > 1.15, f"V10b jointing did not increase local texture: psd_gain={psd_gain:.3f}"
+
+    print(
+        f"[PASS] T2b: Engine V8-V10 (H1-H4) ALL PASSED "
+        f"(V8 mass={r8_hyb['diag']['max_step_rel_mass_residual']:.2e}, mirror={v8_mirror:.1f}m, sharp={v8_sharp_ratio:.2f}x | "
+        f"V9 mass={r9_h2['diag']['max_step_rel_mass_residual']:.2e}, q95={q95_ratio:.2f}x, bench={bench_frac:.2f} | "
+        f"V10 mass={r10_inf['diag']['max_step_rel_mass_residual']:.2e}, psd_gain={psd_gain:.2f}x)"
+    )
+
+
 def test_3_multiscale_metrics_unit_checks():
     from multiscale_metrics import evaluate_multiscale_terrain
     from space_wrapper import generate_fractal_noise
@@ -280,10 +417,11 @@ def test_5_release_hygiene():
 def main() -> int:
     test_1_build_strict_warnings()
     test_2_engine_v1_v7()
+    test_2b_engine_v8_v10()
     test_3_multiscale_metrics_unit_checks()
     test_4_renderer_smoke()
     test_5_release_hygiene()
-    print("\nALL 5 RELEASE BASELINE TESTS PASSED!")
+    print("\nALL 6 RELEASE BASELINE TESTS (V1-V10 + V4d + METRICS + RENDER + HYGIENE) PASSED!")
     return 0
 
 

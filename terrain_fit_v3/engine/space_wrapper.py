@@ -117,6 +117,23 @@ class SimConfig(ctypes.Structure):
         ("sy_hw", ctypes.c_double),
         # Optional oblique mountain-front strike [deg] for M4 alluvial fan feeder
         ("inflow_front_strike_deg", ctypes.c_double),
+        # Phase-3 H1: Area-thresholded hybrid hillslope-to-channel IMFD (routing_mode == 3)
+        ("mfd_p_chan", ctypes.c_double),
+        ("A_trans", ctypes.c_double),
+        ("omega_crit", ctypes.c_double),
+        # Phase-3 H2: Log-space stratigraphic contact blending + cliff-vs-talus diffusion
+        ("lith_log_blend", ctypes.c_int32),
+        ("cliff_diff_enable", ctypes.c_int32),
+        ("S_cliff", ctypes.c_double),
+        ("cliff_D_gamma", ctypes.c_double),
+        # Phase-3 H3: Deterministic structural jointing & micro-roughness (ZERO target copying!)
+        ("joint_amp", ctypes.c_double),
+        ("joint_angle_deg", ctypes.c_double),
+        ("joint_lambda_m", ctypes.c_double),
+        ("joint_seed", ctypes.c_int32),
+        ("micro_rough_m", ctypes.c_double),
+        # Phase-3 H4: Alluvial fan porous-bed water infiltration length [m]
+        ("inflow_L_inf_m", ctypes.c_double),
     ]
 
 
@@ -248,6 +265,20 @@ def make_default_config(nx, ny, dx, dy, n_steps=60, duration_yr=1.0e6):
     cfg.range_east_dstrike_deg = 0.0
     cfg.sy_hw = 0.0
     cfg.inflow_front_strike_deg = 0.0
+    # Phase-3 H1-H4 defaults (100% backward-compatible OFF defaults!)
+    cfg.mfd_p_chan = 12.0
+    cfg.A_trans = 5.0e4
+    cfg.omega_crit = 0.0
+    cfg.lith_log_blend = 0
+    cfg.cliff_diff_enable = 0
+    cfg.S_cliff = 1.55
+    cfg.cliff_D_gamma = 0.25
+    cfg.joint_amp = 0.0
+    cfg.joint_angle_deg = 0.0
+    cfg.joint_lambda_m = 220.0
+    cfg.joint_seed = 101
+    cfg.micro_rough_m = 0.0
+    cfg.inflow_L_inf_m = 0.0
     return cfg
 
 

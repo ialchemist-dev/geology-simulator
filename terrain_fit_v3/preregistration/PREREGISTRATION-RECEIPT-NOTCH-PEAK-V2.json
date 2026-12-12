@@ -1,0 +1,137 @@
+{
+  "emittedAtUtc": "2026-12-12T00:17:31.957695+00:00",
+  "independentPreGateVerdict": {
+    "antiLeakageVerified": true,
+    "prospectiveBlindSyntheticRecovery": "4 / 4 (100%: M5, M1_CAPROCK, M4, M6)",
+    "reportSha256": "cc8efaca18fe7b12c7866494b86b3fd7bb6964c40035891ebace639d4e9fa748",
+    "reportWorkspaceRelativePath": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/evaluations/PHASE3-R4-V32-VISION-AND-PREREG-GATE.md",
+    "retrospectiveBedrockDevRecovery": "3 / 3 (100%: CASE_A M6, CASE_D M1_CAPROCK, CASE_C M5)",
+    "reviewerRole": "Strictly Non-Author Independent Gemini Vision Evaluator",
+    "verdict": "GO_PREREGISTER_V32"
+  },
+  "lockedHashes": {
+    "compiledEngineBinary": {
+      "binaryFilename": "libspace_lem_1239dfd52731.dylib",
+      "binaryToSourceLinkageProof": {
+        "exactBitIdenticalRuntimeParityVsFreshCompileFrom1239dfd5": true,
+        "note": "On macOS Apple clang++, independent compiles of identical C++ source embed a unique Mach-O LC_UUID; bit-exact 0.0 m runtime parity across M1_CAPROCK, M5, M6, and M4 proves this immutable binary corresponds strictly to space_lem.cpp sha256 1239dfd527313fe3018256ee0d8cae40e8108e6fbc9baed0bb5dab97bd87be01.",
+        "testedRegimes": {
+          "M1_CAPROCK_H1H2H3": {
+            "lockedMaxRelMass": 2.3369006970245102e-14,
+            "maxAbsFieldDiffsM": {
+              "eta": 0.0
+            }
+          },
+          "M4_FAN_INFILTRATION_H4": {
+            "lockedMaxRelMass": 0.0,
+            "maxAbsFieldDiffsM": {
+              "eta": 0.0
+            }
+          },
+          "M5_DIPPING_H1H2": {
+            "lockedMaxRelMass": 1.4758469129462356e-15,
+            "maxAbsFieldDiffsM": {
+              "eta": 0.0
+            }
+          },
+          "M6_CONVEX_HORST_V11": {
+            "lockedMaxRelMass": 5.23454047091556e-15,
+            "maxAbsFieldDiffsM": {
+              "eta": 0.0
+            }
+          }
+        }
+      },
+      "bytes": 120872,
+      "compiler": "Apple clang version 17.0.0 (clang-1700.6.4.2)",
+      "filePermissions": "0444 (parent dir 0555 read-only immutable, isolated outside release_src/ and system temp)",
+      "flags": "-O3 -std=c++17 -Wall -Wextra -fno-math-errno -shared -fPIC",
+      "invocationEnvVar": "SPACE_LEM_BUILD_DIR=inverse-pilot/terrain-fit-overnight/phase3_local_detail/preregistration_lock_v32_immutable",
+      "machOUuid": "uuid D0B19B58-228A-39DE-BE2E-5F733959D088",
+      "sha256": "8196430af6a9e400be0701e5e119cc9280509eca50804c1389b255b4be1479a9",
+      "sha256ReceiptWorkspaceRelativePath": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/preregistration_lock_v32_immutable/libspace_lem_1239dfd52731.dylib.sha256",
+      "verificationTestsPassedDirectlyAgainstLockedBinary": "V1-V11 + V4d + T3 + T5 + T6/T6b (0 compiler warnings, 0.0 bit-identical anti-leakage, y-mirror 0.0 m, mass <= 5.23e-14)",
+      "workspaceRelativePath": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/preregistration_lock_v32_immutable/libspace_lem_1239dfd52731.dylib"
+    },
+    "diagnosticRenderer": {
+      "relativePath": "terrain_fit_v3/eval/render_diagnostics.py",
+      "sha256": "991a896f284305a507201a0db2fc7e7a43c717384ddd7e7458f2f72e1fa2329d",
+      "workspaceRelativePath": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/release_src/eval/render_diagnostics.py"
+    },
+    "engineBuilder": {
+      "relativePath": "terrain_fit_v3/engine/build.py",
+      "sha256": "5e6322f716e55914ce529070016ffc985039c5bef2cbdf533983918e2d35cc54",
+      "workspaceRelativePath": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/release_src/engine/build.py"
+    },
+    "engineSource": {
+      "relativePath": "terrain_fit_v3/engine/space_lem.cpp",
+      "sha256": "1239dfd527313fe3018256ee0d8cae40e8108e6fbc9baed0bb5dab97bd87be01",
+      "workspaceRelativePath": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/release_src/engine/space_lem.cpp"
+    },
+    "engineWrapper": {
+      "relativePath": "terrain_fit_v3/engine/space_wrapper.py",
+      "sha256": "b3e082341c2914dc825a213e42b8fc90bebec4753f7cd6731252a7f3bee391af",
+      "workspaceRelativePath": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/release_src/engine/space_wrapper.py"
+    },
+    "freshBlindSiteAssetManifest": {
+      "sha256": "680a7d6419c0dcd1526d8401f20ba10d571a493c454c6daec9c997a42f82f77d",
+      "workspaceRelativePath": "inverse-pilot/terrain-fit-overnight/phase2_frozen_selector/FRESH-BLIND-SITE-ASSET-MANIFEST.json"
+    },
+    "multiscaleEvaluator": {
+      "relativePath": "terrain_fit_v3/eval/multiscale_metrics.py",
+      "sha256": "b1bdd9e9a57828a8277a2781ff36b46fe9d6f5100ab5a695b8afb09f1413191d",
+      "workspaceRelativePath": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/release_src/eval/multiscale_metrics.py"
+    },
+    "preregistrationConfigAndPriors": {
+      "relativePath": "terrain_fit_v3/preregistration/notch_peak_prereg_config.json",
+      "sha256": "12d503a9100e96772a5f997d0c36f86dc1d723911c64e0a1328aa3b88b3f5484",
+      "workspaceRelativePath": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/release_src/preregistration/notch_peak_prereg_config.json"
+    },
+    "selector": {
+      "relativePath": "terrain_fit_v3/selector/frozen_selector_p3.py",
+      "sha256": "4a34eb1a20dc817b5f6bc70448c23042e35d1ddc59313c18396ace8537c2d52e",
+      "version": "3.2.0-p3-site-agnostic",
+      "workspaceRelativePath": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/release_src/selector/frozen_selector_p3.py"
+    }
+  },
+  "mandatoryHonestDisclosures": [
+    "All prior dev cases (CASE_A, CASE_B, CASE_C, CASE_D) were repeatedly viewed and are strictly classified as Retrospective Dev-Set (NOT blind).",
+    "Known open limitation in v3.2: on low-relief alluvial fan CASE_B_MONA_FAN (4 deg slope), M4_IMFD_OBLIQUE_FAN nailed DEV 3.5 / N25 7.0 / W45 5.7 m (81 Overall / 62 Local on seed 202), but 9-row Fold-A spatial CV spikes on seeds 101/303 allowed M0_DIFFUSION to edge M4 on 3-seed median; deferred to post-blind v3.3 because CASE_F Notch Peak is a steep Cambrian carbonate fault-block horst/escarpment, not a gentle alluvial fan.",
+    "Retrospective bedrock Local Terrain Detail scores under v3.2 stand at 63-65/100 (Overall 69-77/100), improving +11..+22 pts over Round-0 baselines (41-54/100) while remaining honestly below stretch 72-75/100 targets.",
+    "Exact rate-duration symmetry holds (K_r * t, U * t, D * t); absolute geological age (Ma) cannot be uniquely inferred from DEM morphology alone without independent geochronology, and multiple parameter histories remain non-unique (equifinal)."
+  ],
+  "receiptIntegritySha256": "75ccbe02fb153569fe5fdef69ee0a7d4e5cee66b801e17a15b45181dcd8d9ad5",
+  "receiptType": "SUPERSEDING_CRYPTOGRAPHIC_PREREGISTRATION_LOCK_BEFORE_BLIND_INTAKE",
+  "schemaVersion": "1.1.0",
+  "strictVersionDiscipline": {
+    "identicalToSupersededLockExceptImmutableBinary": [
+      "selector (4a34eb1a...)",
+      "engineSource (1239dfd5...)",
+      "engineWrapper",
+      "engineBuilder",
+      "multiscaleEvaluator",
+      "diagnosticRenderer",
+      "preregistrationConfigAndPriors (12d503a9...: exact same priors, bounds, FIT 55% / DEV 20% / SEALED BLIND 25% spatial split rules, and seeds [101, 202, 303])",
+      "freshBlindSiteAssetManifest",
+      "independentPreGateVerdict (GO_PREREGISTER_V32)"
+    ],
+    "lockedSelectorVersion": "3.2.0-p3-site-agnostic",
+    "v35NotUsedForProspectiveRun": true
+  },
+  "supersedesFailedReceipt": {
+    "foundTmpdirDylibSha256": "e2d026899b812739ec3f480e84a9765e0c918fb951343ab1f22502b6919d0eb4",
+    "invalidatedExpectedDylibSha256": "f7d68028ca8b8faf6e48e47ea543957793e655e97e7162660eee14f7620bf3eb",
+    "preservedFileSha256": "773ab50717049380f55d6de04958a7b2621cb1075ec815b6a38614b9c9aad820",
+    "preservedReceiptIntegritySha256": "3c129c50b32a7d2504ba95d8d075438b128044a8a7c1851b675f246eefcb81aa",
+    "preservedWorkspaceRelativePath": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/PREREGISTRATION-RECEIPT-NOTCH-PEAK.json",
+    "remediation": "Preserved original failed receipt untouched; compiled an isolated chmod-0444/0555 immutable v3.2 binary in preregistration_lock_v32_immutable/ outside system temp and outside git/release_src; verified V1-V11+V4d and 0.0 m runtime parity directly against that locked binary; kept exact same v3.2 selector (NOT v3.5), source, priors, config, spatial split rules, and seeds.",
+    "rootCause": "Original receipt hashed the ephemeral shared temp binary ($TMPDIR/space_lem_release_build/libspace_lem_1239dfd52731.dylib). Running test_release_baseline.py:34 (force_rebuild=True) during Commit #6 immediately overwrote that temp binary with a fresh macOS Mach-O LC_UUID (e2d02689...), permanently destroying f7d68028... while Notch Peak data remained strictly unopened."
+  },
+  "targetBlindSite": {
+    "intakeGate": "Dot must validate all SHA-256 digests in this superseding receipt (including the immutable chmod-0444 compiledEngineBinary at preregistration_lock_v32_immutable/libspace_lem_1239dfd52731.dylib) and the independent non-author lock audit before handling Notch Peak intake.",
+    "location": "House Range - Notch Peak West Escarpment, Millard County, Utah (Western Basin & Range)",
+    "minimumDistanceToPriorDevSitesKm": 155.8,
+    "priorAccessAttestation": "NONE - 0 bytes of Notch Peak elevation, optical, or fault data inspected, copied, or opened inside workspace prior to emitting this superseding lock. Sealed data remain strictly outside workspace until Dot validates this replacement lock.",
+    "siteId": "CASE_F_HOUSE_RANGE_NOTCH_PEAK"
+  }
+}

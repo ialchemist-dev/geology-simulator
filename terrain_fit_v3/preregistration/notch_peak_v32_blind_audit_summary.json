@@ -1,0 +1,270 @@
+{
+  "schemaVersion": "1.0.0",
+  "auditDateUtc": "2026-12-12",
+  "siteId": "CASE_F_HOUSE_RANGE_NOTCH_PEAK",
+  "siteName": "House Range - Notch Peak West Escarpment, Millard County, Utah",
+  "crsEpsg": 26912,
+  "verticalDatumNote": "NAVD88 (meters, inferred from USGS 3DEP Seamless CONUS specification; VerticalCSTypeGeoKey 4096 omitted in exported GeoTIFF header and sidecar verticalDatum field was null)",
+  "blindSiteDisposition": "PERMANENTLY_SPENT_NO_REFIT_OR_RETEST",
+  "v35BlindTested": false,
+  "v35StatusNote": "Only locked v3.2.0-p3-site-agnostic was executed on CASE_F_HOUSE_RANGE_NOTCH_PEAK; v3.5 remains strictly a retrospective development-set candidate.",
+  "lockedArtifactDigestsVerifiedPreAndPostRun": {
+    "preregistrationReceiptV2FileSha256": "1caddeeeae384fa7c4486b852949ebd50b711fe6b3ebaf165f4fe5d13af81805",
+    "preregistrationReceiptV2IntegritySha256": "75ccbe02fb153569fe5fdef69ee0a7d4e5cee66b801e17a15b45181dcd8d9ad5",
+    "preservedFailedReceiptV1FileSha256": "773ab50717049380f55d6de04958a7b2621cb1075ec815b6a38614b9c9aad820",
+    "selectorVersion": "3.2.0-p3-site-agnostic",
+    "selectorSha256": "4a34eb1a20dc817b5f6bc70448c23042e35d1ddc59313c18396ace8537c2d52e",
+    "engineSourceSha256": "1239dfd527313fe3018256ee0d8cae40e8108e6fbc9baed0bb5dab97bd87be01",
+    "preregConfigSha256": "12d503a9100e96772a5f997d0c36f86dc1d723911c64e0a1328aa3b88b3f5484",
+    "immutableCompiledBinarySha256": "8196430af6a9e400be0701e5e119cc9280509eca50804c1389b255b4be1479a9",
+    "immutableCompiledBinaryMachOUuid": "D0B19B58-228A-39DE-BE2E-5F733959D088"
+  },
+  "publicInputAssetProvenance": {
+    "usgs3dep10mBufferTifSha256": "1d450fb2b0ad368bdc5d4951e755b46e59ab0f47ddc25807f18e2ff72f785f9f",
+    "usgs3dep10mCoreTifSha256": "0c667d5aa89911f0d993d703f5a37decbeda4c59b804d3b6e848debdf7773a33",
+    "usdaNaipContextPngSha256": "94493401cb5584886a31da555b7318b1a73c7f6a2cb215e05db2ebf4d148e54d",
+    "naipUsedInFitting": false,
+    "extraDataFetched": false,
+    "preFitAnthropogenicExcludedPct": 0.0,
+    "bufferedEastInflowPct": 0.06
+  },
+  "independentVerdicts": {
+    "preFitIntakeValidation": "GO_FOR_SINGLE_PREREGISTERED_V32_BLIND_FIT",
+    "preFitIntakeGates": {
+      "BLIND_GATE_1_CRS_AND_BINARY_PARITY": "CONDITIONAL_PASS",
+      "BLIND_GATE_2_NODATA_AND_SEAM_INTEGRITY": "PASS",
+      "BLIND_GATE_3_WATERSHED_CLOSURE": "PASS",
+      "BLIND_GATE_4_ANTHROPOGENIC_SCREENING": "PASS"
+    },
+    "governanceAndBlindProtocol": "PASS",
+    "prospectiveBlindTerrainFitAcceptance": "FAIL",
+    "replayVideoCandidate": "REPLAY_NOT_WARRANTED"
+  },
+  "executionProtocol": {
+    "primaryGrid": {
+      "nx": 120,
+      "ny": 102,
+      "dxM": 40.0,
+      "dyM": 40.196078,
+      "fitRows": [0, 56],
+      "devRows": [56, 76],
+      "sealedBlindRows": [76, 102],
+      "floorMatchesRoundExactly": true
+    },
+    "fineZeroRetuneGrid": {
+      "nx": 240,
+      "ny": 205,
+      "dxM": 20.0,
+      "dyM": 20.0
+    },
+    "domainClass": "open_we",
+    "externalInflowQext": 0.0,
+    "seeds": [101, 202, 303],
+    "antiLeakageBitIdenticalCleanVsNaNAnd999999": true,
+    "winnerForwardPdeSnapshotsCount": 23,
+    "winnerMidpointNonlinearityM": 249.85,
+    "winnerMaxRelMassResidual": 7.98e-14
+  },
+  "simpleBaselines": {
+    "B0_mean_40m": {
+      "FIT55_rmse_m": 395.6,
+      "DEV20_rmse_m": 378.0,
+      "DEV20_r2": -0.05,
+      "BLIND25_rmse_m": 385.1,
+      "BLIND25_r2": -0.21,
+      "W45_rmse_m": 382.0
+    },
+    "B1_plane_40m": {
+      "FIT55_rmse_m": 122.1,
+      "DEV20_rmse_m": 117.8,
+      "DEV20_r2": 0.898,
+      "BLIND25_rmse_m": 129.9,
+      "BLIND25_r2": 0.862,
+      "W45_rmse_m": 124.8,
+      "W45_r2": 0.88
+    },
+    "B1_plane_20m": {
+      "W45_rmse_m": 124.6,
+      "nestedCoreFull_rmse_m": 133.8,
+      "nestedCoreW45_rmse_m": 106.6
+    }
+  },
+  "rankedPhysicalCandidates": [
+    {
+      "rank": 1,
+      "modelName": "M3_MONOCLINE",
+      "kActive": 17,
+      "selectedSeed": 101,
+      "J_p3_median": 0.4134,
+      "J_p3_std": 0.034,
+      "metrics40m": {
+        "FIT55_rmse_m": 203.3,
+        "DEV20_rmse_m": 189.1,
+        "DEV20_r2": 0.737,
+        "BLIND25_rmse_m": 210.2,
+        "BLIND25_r2": 0.639,
+        "W45_rmse_m": 201.3,
+        "W45_r2": 0.688,
+        "reliefSimM": 982.0,
+        "overallVisual_0_100": 47,
+        "localDetailVisual_0_100": 44
+      },
+      "metrics20mZeroRetune": {
+        "FIT55_rmse_m": 206.5,
+        "DEV20_rmse_m": 186.5,
+        "DEV20_r2": 0.745,
+        "BLIND25_rmse_m": 215.1,
+        "BLIND25_r2": 0.621,
+        "W45_rmse_m": 202.9,
+        "W45_r2": 0.683,
+        "nestedCoreFull_rmse_m": 128.7,
+        "nestedCoreW45_rmse_m": 118.8,
+        "westOfCrestW45_rmse_m": 134.6,
+        "eastOfCrestW45_rmse_m": 365.0,
+        "eastOfCrestW45_bias_m": -292.0,
+        "reliefSimM": 1096.0,
+        "overallVisual_0_100": 46,
+        "localDetailVisual_0_100": 43
+      },
+      "verdict": "FAIL"
+    },
+    {
+      "rank": 2,
+      "modelName": "M5_DIPPING_IMFD",
+      "kActive": 21,
+      "selectedSeed": 101,
+      "J_p3_median": 0.4189,
+      "J_p3_std": 0.0169,
+      "metrics40m": {
+        "FIT55_rmse_m": 241.0,
+        "DEV20_rmse_m": 244.2,
+        "DEV20_r2": 0.562,
+        "BLIND25_rmse_m": 237.9,
+        "BLIND25_r2": 0.538,
+        "W45_rmse_m": 240.7,
+        "W45_r2": 0.554,
+        "reliefSimM": 648.0,
+        "overallVisual_0_100": 46,
+        "localDetailVisual_0_100": 46
+      },
+      "metrics20mZeroRetune": {
+        "FIT55_rmse_m": 220.8,
+        "DEV20_rmse_m": 234.8,
+        "DEV20_r2": 0.596,
+        "BLIND25_rmse_m": 240.4,
+        "BLIND25_r2": 0.526,
+        "W45_rmse_m": 237.9,
+        "W45_r2": 0.564,
+        "nestedCoreFull_rmse_m": 188.4,
+        "reliefSimM": 840.0,
+        "overallVisual_0_100": 44,
+        "localDetailVisual_0_100": 44
+      },
+      "verdict": "FAIL"
+    },
+    {
+      "rank": 3,
+      "modelName": "M6_ASYMMETRIC_FAULT_RANGE",
+      "kActive": 21,
+      "selectedSeed": 202,
+      "J_p3_median": 0.4221,
+      "J_p3_std": 0.0279,
+      "metrics40m": {
+        "FIT55_rmse_m": 172.8,
+        "DEV20_rmse_m": 164.4,
+        "DEV20_r2": 0.801,
+        "BLIND25_rmse_m": 169.6,
+        "BLIND25_r2": 0.765,
+        "W45_rmse_m": 167.4,
+        "W45_r2": 0.784,
+        "reliefSimM": 1296.0,
+        "overallVisual_0_100": 54,
+        "localDetailVisual_0_100": 47
+      },
+      "metrics20mZeroRetune": {
+        "FIT55_rmse_m": 188.0,
+        "DEV20_rmse_m": 172.4,
+        "DEV20_r2": 0.782,
+        "BLIND25_rmse_m": 174.8,
+        "BLIND25_r2": 0.749,
+        "W45_rmse_m": 173.7,
+        "W45_r2": 0.768,
+        "nestedCoreFull_rmse_m": 183.8,
+        "reliefSimM": 1303.0,
+        "overallVisual_0_100": 52,
+        "localDetailVisual_0_100": 44
+      },
+      "verdict": "FAIL"
+    },
+    {
+      "rank": 4,
+      "modelName": "M1_CAPROCK_FAULT",
+      "kActive": 17,
+      "selectedSeed": 303,
+      "J_p3_median": 0.4474,
+      "J_p3_std": 0.0369,
+      "metrics40m": {
+        "FIT55_rmse_m": 226.3,
+        "DEV20_rmse_m": 211.7,
+        "DEV20_r2": 0.671,
+        "BLIND25_rmse_m": 229.4,
+        "BLIND25_r2": 0.571,
+        "W45_rmse_m": 221.9,
+        "W45_r2": 0.621,
+        "reliefSimM": 974.0
+      },
+      "verdict": "FAIL"
+    },
+    {
+      "rank": 5,
+      "modelName": "M1_CURVED_FAULT",
+      "kActive": 17,
+      "selectedSeed": 202,
+      "J_p3_median": 0.4593,
+      "J_p3_std": 0.0166,
+      "metrics40m": {
+        "FIT55_rmse_m": 205.0,
+        "DEV20_rmse_m": 200.6,
+        "DEV20_r2": 0.705,
+        "BLIND25_rmse_m": 215.0,
+        "BLIND25_r2": 0.623,
+        "W45_rmse_m": 208.8,
+        "W45_r2": 0.664,
+        "reliefSimM": 1149.0
+      },
+      "verdict": "FAIL"
+    },
+    {
+      "rank": 6,
+      "modelName": "M0_DIFFUSION",
+      "kActive": 7,
+      "selectedSeed": 303,
+      "J_p3_median": 0.6655,
+      "J_p3_std": 0.0329,
+      "metrics40m": {
+        "FIT55_rmse_m": 221.0,
+        "DEV20_rmse_m": 210.2,
+        "DEV20_r2": 0.675,
+        "BLIND25_rmse_m": 238.5,
+        "BLIND25_r2": 0.536,
+        "W45_rmse_m": 226.6,
+        "W45_r2": 0.605,
+        "reliefSimM": 673.0,
+        "overallVisual_0_100": 24,
+        "localDetailVisual_0_100": 19
+      },
+      "verdict": "FAIL_NULL"
+    }
+  ],
+  "diagnosedFailureRootCauses": [
+    "Asymmetric East-vs-West base level (+929.9 m: East edge 2522.5 m vs West edge 1592.5 m) forced -600..-700 m vertical cliff plunge under pinned bc_mode=0, outlet_mask=3 (M3 20 m East W45 RMSE = 365.0 m, bias -292.0 m vs West 134.6 m).",
+    "Hillslope critical gradient cap S_crit <= 1.15 clipped sheer >1.5-3.2 m/m carbonate/granite cliffs, starving relief on M3/M5 and saturating M6 eastern asymmetry caps (range_width_frac=0.82/0.85, range_asym=0.84/0.85).",
+    "Unmodeled cross-cutting WNW-ESE granite-carbonate structural canyon caused 1D-strike models to carve periodic E-W grooves (W45 wb=1.52-2.06) and trail B1 even on withheld nested Core rows (118.8 vs 106.6 m).",
+    "Five-way tectonic non-identifiability: only M0_DIFFUSION (0.6655) is rejected; M3 (0.4134), M5 (0.4189), and M6 (0.4221) lie within 0.0087 J_p3 (3-4x smaller than +/-0.034 seed spread), with M1_CAPROCK (0.4474) within 1 sigma."
+  ],
+  "localAuditRecordSha256": {
+    "preFitIntakeAuditMd": "31d1b1554a570cc67228fdac7e7459dc2d0955f8e4045757f9da662ce6cd9583",
+    "singleRunResultsJson": "5262da72660e536573eb8a22fa9af8b05fb6fc812e84def9ece289eb9f32e198",
+    "independentBlindAuditMd": "60d8fe7ce2333f3142ab06615bb0e55c0c0fc4f78cc0b3d4b2d7f28b54ea1daa"
+  }
+}

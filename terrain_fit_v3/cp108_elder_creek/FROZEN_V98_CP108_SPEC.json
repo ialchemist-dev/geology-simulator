@@ -1,0 +1,484 @@
+{
+  "schema": "v9.8-cp108-frozen-spec-file-v1",
+  "status": "FROZEN_DESIGN_AND_READINESS_PACKAGE__ZERO_REAL_TRIALS_RUN",
+  "frozen_design": {
+    "schema": "v9.8-cp108-frozen-design-v1",
+    "checkpoint": "CP108",
+    "attempt": "ATT-108-A",
+    "site": {
+      "id": "ELDER_CREEK_USGS_11475560",
+      "selected_alternative": "A",
+      "grid": {
+        "ny": 273,
+        "nx": 322,
+        "dx_m": 25.0,
+        "origin": "lower (row 0 = south)",
+        "crs": "EPSG:26910",
+        "roi_utm_bounds_EminEmaxNminNmax": [
+          443675.0,
+          451725.0,
+          4392450.0,
+          4399275.0
+        ],
+        "cell_center_rule": "E = E_min + (i + 0.5) * dx ; N = N_min + (j + 0.5) * dx"
+      },
+      "outlet_rc": [
+        220,
+        45
+      ],
+      "m_basin_cells": 27033
+    },
+    "nldi_coverage_gate": {
+      "max_abs_area_rel_diff": 0.02,
+      "min_iou": 0.8,
+      "projection": "own Kruger-series Transverse Mercator, GRS80, UTM 10N (lon0=-123, k0=0.9996, FE=500000, FN=0)",
+      "rasterization": "cell-center even-odd point-in-polygon"
+    },
+    "flow_routing": {
+      "depression_handling": "Barnes (2014) priority-flood seeded with all ROI perimeter cells; heap key (z, row, col); neighbor order E,SE,S,SW,W,NW,N,NE (row-1 = south); filled z >= parent + eps*d, eps = 1e-5 m per cardinal step (x sqrt2 diagonal)",
+      "eps_m": 1e-05,
+      "d8": "interior cells only; steepest strictly-positive drop (z - z_nb)/(dx*d); first maximum in E..NE order wins ties; perimeter cells are sinks",
+      "accumulation": "cell area 625 m2 summed downstream in descending filled-z order"
+    },
+    "holdout": {
+      "roots_rc": [
+        [
+          168,
+          183
+        ],
+        [
+          176,
+          154
+        ]
+      ],
+      "rule": "M_HOLD = (D8 upstream(root1) OR upstream(root2)) AND M_BASIN; M_CAL = M_BASIN AND NOT M_HOLD",
+      "expected_hold_area_frac": 0.331150815669737,
+      "hold_frac_abs_tol": 0.002,
+      "min_obs_channel_len_m_each_side": 5000.0,
+      "channel_len_area_threshold_km2": 0.1,
+      "contiguity_rule": "CP108 non-retroactive rule: M_HOLD may be exactly 2 complete D8 tributary sub-basins (2 4-connected components); M_CAL must be 1 component",
+      "source": "D2 intake receipt gateC2SplitDetails.splitDiagnostics.nearestRejectedCandidates[0] (written 2026-12-18, before CP108)"
+    },
+    "initial_condition": {
+      "method": "scipy.ndimage.gaussian_filter on full-ROI obsH",
+      "sigma_m": 400.0,
+      "sigma_cells": 16.0,
+      "mode": "reflect",
+      "truncate": 4.0,
+      "shared_by_all_trials": true
+    },
+    "metrics": {
+      "masks": [
+        "M_CAL",
+        "M_HOLD",
+        "M_BASIN"
+      ],
+      "rmse": "sqrt(mean((z - obs)^2)) over mask cells, no vertical shift or registration; bias = mean(z - obs) (diagnostic)",
+      "main_channel_area_km2": 0.25,
+      "main_channel_tolerance_cells": 2,
+      "main_channel_tolerance_m": 50.0,
+      "f1": "channels from full-ROI surfaces; P = |sim_ch in mask within 2 cells (EDT) of obs_ch| / |sim_ch in mask|; R = |obs_ch in mask within 2 cells of sim_ch| / |obs_ch in mask|; F1 = 2PR/(P+R); 0 if either set empty",
+      "dd_area_km2": 0.1,
+      "dd": "sum of D8 flow-step length (25 m cardinal, 25*sqrt2 diagonal) of cells with A >= 0.10 km2 inside mask / mask area (km/km2)",
+      "dd_ratio": "Dd_sim / Dd_obs; also |ln ratio| (null if Dd_sim == 0)",
+      "archived_obs_DdD8_km_per_km2": 2.0065329791383935
+    },
+    "trials": [
+      {
+        "index": 1,
+        "id": "B0_IC_NEUTRAL",
+        "kind": "baseline",
+        "solver_calls": 0
+      },
+      {
+        "index": 2,
+        "id": "C1_Kr_1e-06",
+        "kind": "candidate",
+        "K_r": 1e-06,
+        "solver_calls": 1
+      },
+      {
+        "index": 3,
+        "id": "C2_Kr_3e-06",
+        "kind": "candidate",
+        "K_r": 3e-06,
+        "solver_calls": 1
+      },
+      {
+        "index": 4,
+        "id": "C3_Kr_1e-05",
+        "kind": "candidate",
+        "K_r": 1e-05,
+        "solver_calls": 1
+      },
+      {
+        "index": 5,
+        "id": "C4_Kr_3e-05",
+        "kind": "candidate",
+        "K_r": 3e-05,
+        "solver_calls": 1
+      }
+    ],
+    "engine_fixed": {
+      "dx": 25.0,
+      "dy": 25.0,
+      "n_steps": 300,
+      "duration_yr": 150000.0,
+      "outlet_mask": 15,
+      "bc_mode": 0,
+      "routing_mode": 0,
+      "mfd_p": 2.0,
+      "z0": 0.0,
+      "sx": 0.0,
+      "sy": 0.0,
+      "H0": 0.0,
+      "noise_rms": 0.0,
+      "runoff_r": 1.0,
+      "m_exp": 0.5,
+      "V_settle": 1.0,
+      "H_star": 0.5,
+      "phi": 0.3,
+      "F_f": 0.2,
+      "A_crit": 0.0,
+      "space_gs_iters": 6,
+      "D_hill": 0.005,
+      "S_crit": 1.25,
+      "alpha_crit": 0.92,
+      "diff_2d_iso": 1,
+      "mech_id": 5,
+      "uniform_U": 0.00015,
+      "n_inflows": 0,
+      "record_stride": 0,
+      "lith_mode": 0,
+      "lith_log_blend": 0,
+      "cliff_diff_enable": 0,
+      "joint_amp": 0.0,
+      "micro_rough_m": 0.0,
+      "inflow_L_inf_m": 0.0,
+      "range_convex_shoulder": 0,
+      "omega_crit": 0.0,
+      "sy_hw": 0.0,
+      "K_s_rule": "K_s = K_r",
+      "init_R_override": "IC (frozen npz key IC)",
+      "init_H_override": "zeros",
+      "unit_noise": "NULL"
+    },
+    "selection_rule": "Among comparable candidates C1..C4 only: minimize M_CAL elevation RMSE; tie-break higher M_CAL main-channel F1. Holdout metrics never used for selection.",
+    "comparable_trial_rule": "rc == 0 AND diag.ok == 1 AND all terminal eta finite AND no cap abort AND no child error",
+    "caps": {
+      "max_solver_calls": 4,
+      "retries": 0,
+      "per_call_wall_s": 3600.0,
+      "total_wall_s": 3600.0,
+      "results_storage_bytes": 52428800,
+      "png_bytes_each": 3670016
+    },
+    "banner": "SYNTHETIC FORWARD RUN FROM LOW-PASS IC ON MEASURED ELDER CREEK — NOT A HISTORICAL RECONSTRUCTION",
+    "claim_limits": [
+      "Present-day morphology consistency only (elevation RMSE, main-channel F1, Dd ratio vs measured 3DEP-derived 25 m surface).",
+      "No formation-age, uplift-history or causal-history claims.",
+      "No field-validation claim beyond the stated spatial-holdout metrics.",
+      "uniform_U = 1.5e-4 m/yr is nominal forcing, not a validation target; the 0.12-0.18 mm/yr 10Be range is project-local design text, not primary-verified.",
+      "CP107 ALT-2 freeze is preserved; CP108 adds no mechanism and does not reverse the freeze."
+    ]
+  },
+  "pinned_inputs": {
+    "obsH_npz": {
+      "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_5_att105d2_elder_creek_intake_execution/results/att105d2_elder_creek_obsH_25m_frozen.npz",
+      "sha256": "955ff7d67ad5b6aeb0248ddb17b3e2b520f58060dc0bfe2260493a2899ca697f"
+    },
+    "intake_receipt": {
+      "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_5_att105d2_elder_creek_intake_execution/results/att105d2_elder_creek_post_intake_receipt.json",
+      "sha256": "97b1fbca36447111aafe3075875ef2ccb8e996dfb0ec3d6ee9a326e527daf601"
+    },
+    "nldi_basin": {
+      "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_5_att105c_official_metadata_verification/raw_metadata/c1_04_nldi_usgs_11475560_basin.json",
+      "sha256": "c2b7c369aabba4619e74c2f153c178b612b97c2d6df8b04c6e4782169d5c8e28"
+    },
+    "e0_dylib": {
+      "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/preregistration_lock_v32_immutable/libspace_lem_1239dfd52731.dylib",
+      "sha256": "8196430af6a9e400be0701e5e119cc9280509eca50804c1389b255b4be1479a9"
+    },
+    "e0_source_cpp": {
+      "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/release_src/engine/space_lem.cpp",
+      "sha256": "1239dfd527313fe3018256ee0d8cae40e8108e6fbc9baed0bb5dab97bd87be01"
+    },
+    "cp107_freeze_review": {
+      "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_7_cp107_alt1_mass_wasting_vs_alt2_freeze_design/V97_CP107_ALT1_VS_ALT2_DESIGN_INDEPENDENT_REVIEW.md",
+      "sha256": "80153de3bc4f973d007b6ee8aa89dc65cd8655d27aada9105206b803b5dba9a3"
+    }
+  },
+  "package_files": [
+    "FROZEN_V98_CP108_SPEC.json",
+    "V98_CP108_DESIGN.md",
+    "cp108_frozen_inputs.npz",
+    "run_v98_cp108_elder_creek.py",
+    "test_v98_cp108_readiness.py",
+    "cp108_readiness_manifest.json"
+  ],
+  "site_alternatives": [
+    {
+      "id": "A",
+      "site": "Elder Creek, CA (USGS 11475560), archived 3DEP 1 m -> 25 m",
+      "status": "SELECTED",
+      "reason": "official USGS 3DEP data already on disk with pinned ETags/sha256; complete gauged basin (C1 closure PASS, zero edge inflow, 675 m collar); zero network needed"
+    },
+    {
+      "id": "B",
+      "site": "Dry Creek, ID",
+      "status": "NOT_AVAILABLE_HERE",
+      "reason": "no DEM on disk; needs live network, not available in this sandbox"
+    },
+    {
+      "id": "C",
+      "site": "Hurricane Cliffs",
+      "status": "INELIGIBLE",
+      "reason": "clipped watershed; not a complete basin"
+    },
+    {
+      "id": "D",
+      "site": "federal-only USGS HBN fallback basin",
+      "status": "NOT_AVAILABLE_HERE",
+      "reason": "needs network intake"
+    }
+  ],
+  "fallback_order_if_A_fails_a_gate": [
+    "D (federal-only USGS HBN basin; requires a separately reviewed network intake)",
+    "B (Dry Creek ID; requires a separately reviewed network intake)",
+    "C is never eligible as a complete basin"
+  ],
+  "readiness_evidence": {
+    "generated_by": "run_v98_cp108_elder_creek.py readiness-check (offline, no dylib load)",
+    "gates_at_spec_freeze": {
+      "G1_PINS": true,
+      "G3_D8_REPRODUCTION": true,
+      "G2_NLDI_COVERAGE": true,
+      "G4_HOLDOUT": true,
+      "G5_METRIC_SANITY": true,
+      "G6_IC": true,
+      "G6b_NPZ_PARITY": true,
+      "G7_ABI_STRUCTS": true,
+      "G8_CFG_VALID": true,
+      "G9_SPEC_PARITY": false,
+      "G10_MANIFEST": false,
+      "G11_GUARDS": true,
+      "G12_RESULTS_ABSENT": true,
+      "G13_PRIVACY": true
+    },
+    "gates_note": "G9_SPEC_PARITY and G10_MANIFEST are necessarily false at spec-build time (spec/manifest not yet written); see manifest for the final readiness-check result",
+    "nldi_coverage": {
+      "nldi_vertices": 35,
+      "nldi_polygon_area_km2": 16.773771203979493,
+      "nldi_raster_area_km2": 16.77,
+      "m_basin_area_km2": 16.895625,
+      "area_rel_diff_basin_vs_nldi_polygon": 0.007264543824920955,
+      "iou_raster": 0.9613662017987838,
+      "nldi_bbox_E": [
+        444437.32755731116,
+        450951.10779771383
+      ],
+      "nldi_bbox_N": [
+        4393217.890255649,
+        4398503.87826416
+      ],
+      "pass": true
+    },
+    "d8_reproduction": {
+      "max_abs_A_diff_km2_vs_archived": 0.0,
+      "chan_d8_0p10_in_basin_equal": true,
+      "upstream_of_outlet_equals_M_BASIN": true,
+      "interior_pits": 0,
+      "all_links_strictly_downhill": true
+    },
+    "holdout": {
+      "hold_cells": 8952,
+      "cal_cells": 18081,
+      "hold_area_frac": 0.331150815669737,
+      "expected": 0.331150815669737,
+      "abs_diff": 0.0,
+      "sub_basin_cells": [
+        5753,
+        3199
+      ],
+      "sub_basins_overlap": 0,
+      "overlap_cal_hold": 0,
+      "n_cc4_hold": 2,
+      "n_cc4_cal": 1,
+      "hold_cells_not_draining_to_own_root": 0,
+      "root_receivers_in_cal": true,
+      "obs_channel_len_hold_m": 10664.392129246506,
+      "obs_channel_len_cal_m": 23237.23663640862
+    },
+    "obs_Dd_km_per_km2": {
+      "M_CAL": 2.056278890451512,
+      "M_HOLD": 1.906057574485524,
+      "M_BASIN": 2.0065329791383935
+    },
+    "archived_DdD8_basin_km_per_km2": 2.0065329791383935,
+    "obs_vs_obs_sanity": {
+      "M_CAL": {
+        "rmse_m": 0.0,
+        "f1": 1.0,
+        "dd_ratio": 1.0
+      },
+      "M_HOLD": {
+        "rmse_m": 0.0,
+        "f1": 1.0,
+        "dd_ratio": 1.0
+      },
+      "M_BASIN": {
+        "rmse_m": 0.0,
+        "f1": 1.0,
+        "dd_ratio": 1.0
+      }
+    },
+    "B0_metrics": {
+      "M_CAL": {
+        "rmse_m": 54.64236124807175,
+        "bias_m": -0.38602407443501097,
+        "f1": 0.2431054023422743,
+        "precision": 0.3492537313432836,
+        "recall": 0.1864406779661017,
+        "n_sim_main_ch": 335,
+        "n_obs_main_ch": 531,
+        "dd_sim": 1.6559888058390368,
+        "dd_obs": 2.056278890451512,
+        "dd_ratio": 0.8053327851240157,
+        "abs_ln_dd_ratio": 0.21649968931926325
+      },
+      "M_HOLD": {
+        "rmse_m": 53.96078211373884,
+        "bias_m": -4.614454076420924,
+        "f1": 0.24797843665768193,
+        "precision": 0.32167832167832167,
+        "recall": 0.20175438596491227,
+        "n_sim_main_ch": 143,
+        "n_obs_main_ch": 228,
+        "dd_sim": 0.8861747176398772,
+        "dd_obs": 1.906057574485524,
+        "dd_ratio": 0.46492547208552726,
+        "abs_ln_dd_ratio": 0.7658781613250923
+      },
+      "M_BASIN": {
+        "rmse_m": 54.417601173526535,
+        "bias_m": -1.786272118595034,
+        "f1": 0.24488802084682454,
+        "precision": 0.3410041841004184,
+        "recall": 0.19104084321475626,
+        "n_sim_main_ch": 478,
+        "n_obs_main_ch": 759,
+        "dd_sim": 1.40106424261783,
+        "dd_obs": 2.0065329791383935,
+        "dd_ratio": 0.6982512907509987,
+        "abs_ln_dd_ratio": 0.35917622560718293
+      }
+    },
+    "ic": {
+      "finite": true,
+      "min": 464.1647335719684,
+      "max": 1173.6605539077798,
+      "obs_min": 395.34554052734376,
+      "obs_max": 1289.576787109375,
+      "mean_abs_diff_obs_minus_ic_basin": 44.97495177861045,
+      "relief_basin_obs": 864.1578942871092,
+      "relief_basin_ic": 703.8750136222599
+    },
+    "abi": {
+      "static_asserts_in_cpp": 0,
+      "SimConfig": {
+        "n_fields_cpp": 90,
+        "n_fields_ctypes": 90,
+        "names_types_order_match": true,
+        "cpp_layout_size": 728,
+        "ctypes_sizeof": 728,
+        "offsets_match": true,
+        "pass": true
+      },
+      "SimDiagnostics": {
+        "n_fields_cpp": 14,
+        "n_fields_ctypes": 14,
+        "names_types_order_match": true,
+        "cpp_layout_size": 104,
+        "ctypes_sizeof": 104,
+        "offsets_match": true,
+        "pass": true
+      },
+      "run_space_lem_signature_match": true,
+      "pass": true
+    },
+    "cfg_validation_issues": {
+      "C1_Kr_1e-06": [],
+      "C2_Kr_3e-06": [],
+      "C3_Kr_1e-05": [],
+      "C4_Kr_3e-05": []
+    },
+    "smoke_abi": {
+      "runner_sha256_at_smoke": "0e65e6bc99e373d5d7646749bcc47b190e63ceb7a566758818c82fb333d3a804",
+      "result": {
+        "rc": 0,
+        "diag": {
+          "max_step_rel_mass_residual": 8.733508416702999e-12,
+          "cumulative_rel_mass_residual": 2.376475964827132e-13,
+          "total_tectonic_solid_m3": 36750.0,
+          "total_sed_in_solid_m3": 0.0,
+          "total_rock_eroded_m3": 8996.979502075614,
+          "total_fines_lost_m3": 1799.3959004151222,
+          "total_fluvial_out_m3": 3668.323265330532,
+          "total_hill_out_m3": 443.8043730256853,
+          "max_slope_final": 0.19325058321645883,
+          "mean_H_final": 0.029808287169309892,
+          "max_H_final": 0.07483634771643112,
+          "snapshots_written": 0,
+          "total_diff_substeps": 12,
+          "ok": 1
+        },
+        "error": null,
+        "timeout": false,
+        "load_wall_s": 0.009923917000000004,
+        "call_wall_s": 0.00027866699999999633,
+        "child_wall_s": 0.081857084,
+        "exitcode": 0,
+        "eta_finite": true,
+        "edge_cells_unchanged_dirichlet": true,
+        "interior_dz_range_m": [
+          0.16648240384205337,
+          0.29780595099867924
+        ],
+        "expected_uplift_m": 0.3,
+        "linear_scaling_factor": 25753.7109375,
+        "naive_full_call_estimate_s": 7.176709365820218,
+        "smoke_config": {
+          "nx": 16,
+          "ny": 16,
+          "n_steps": 4,
+          "duration_yr": 2000.0,
+          "K_r": 1e-05
+        }
+      },
+      "note": "exactly one tiny synthetic 16x16, 4-step E0 call in a spawned child; not a trial; nothing written under results/"
+    }
+  },
+  "runtime_estimate": {
+    "smoke_call_wall_s": 0.00027866699999999633,
+    "naive_linear_full_call_s": 7.176709365820218,
+    "planning_envelope": "naive linear scaling (N x steps) gives ~7 s per real call; real terrain adds priority-flood N log N, Newton/CG diffusion iterations and GS passes, so plan for 10x-100x (~1-12 min per call). Hard caps: per-call 3600 s and total 3600 s enforced by killing the spawned child."
+  },
+  "leakage_controls": [
+    "Holdout roots fixed from the 2026-12-18 D2 intake receipt before CP108 existed; recomputed deterministically, hold fraction reproduced exactly.",
+    "Selection uses M_CAL RMSE only (tie-break M_CAL F1); M_HOLD metrics reported but never used.",
+    "Same IC, same metric code, same D8/priority-flood function for obs, baseline and candidates.",
+    "IC (sigma 400 m low-pass) carries >~1 km relief over the holdout too; holdout protects parameter selection, not the IC.",
+    "All design values frozen before any candidate metric exists; B0 (no fitting) is the only surface scored pre-review.",
+    "K_r grid and every engine value fixed in the spec; execute refuses if SPEC differs from runner constants or any package hash changed."
+  ],
+  "governance": {
+    "cp107_freeze_review_pinned": {
+      "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_7_cp107_alt1_mass_wasting_vs_alt2_freeze_design/V97_CP107_ALT1_VS_ALT2_DESIGN_INDEPENDENT_REVIEW.md",
+      "sha256": "80153de3bc4f973d007b6ee8aa89dc65cd8655d27aada9105206b803b5dba9a3"
+    },
+    "cp107_relationship": "CP108 does not rerun CP107 and adds no mechanism; it tests the frozen E0 envelope on a real complete watershed. CP103/CP106 limitation concerned caprock scarp over-steepening on synthetic Utah-style domains; Elder Creek is a soil-mantled Coast Range basin. Owner-directed forward test, not a reversal of the ALT-2 freeze.",
+    "v95_verdict_unchanged": "v9.5 D2 contiguity rule rejected this holdout (2 components) -> P4 verdict stands; CP108 adopts a new non-retroactive rule allowing 2 complete sub-basins.",
+    "uplift_prior_note": "uniform_U 1.5e-4 m/yr is a nominal prior; the 0.12-0.18 mm/yr 10Be range is only in project-local design text, not primary-verified; forcing, not validation target."
+  },
+  "execute_command_template": "cd <repo-root> && PYTHONDONTWRITEBYTECODE=1 python3 -B inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108_elder_creek_real_terrain/run_v98_cp108_elder_creek.py execute --require-review-sha256 <SHA256_OF_V98_CP108_INDEPENDENT_READINESS_REVIEW.md> --require-manifest-sha256 <SHA256_OF_cp108_readiness_manifest.json>"
+}

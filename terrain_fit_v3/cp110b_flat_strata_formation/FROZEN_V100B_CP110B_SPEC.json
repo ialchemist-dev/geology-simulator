@@ -1,0 +1,2843 @@
+{
+  "schema": "v10.0b-cp110b-spec-file-v1",
+  "checkpoint": "CP110",
+  "attempt": "ATT-110-B",
+  "execution_attempt_label": "ATT-110-C",
+  "protocol_id": "PROTOCOL_FLAT_STRATA_V1",
+  "banner": "TARGET-INDEPENDENT SYNTHETIC FORWARD RUN FROM NEAR-FLAT LAYERED STRATA (PROTOCOL_FLAT_STRATA_V1) — NOT A REAL-SITE FIT OR HISTORICAL RECONSTRUCTION",
+  "frozen_design": {
+    "schema": "v10.0b-cp110b-frozen-spec-v1",
+    "checkpoint": "CP110",
+    "attempt": "ATT-110-B",
+    "execution_attempt_label": "ATT-110-C",
+    "protocol_id": "PROTOCOL_FLAT_STRATA_V1",
+    "hypothesis_name": "H_FLAT_STRATA_FORMATION_V1",
+    "regime_id": "FIX_B_CLIFF_DIFF_V2",
+    "banner": "TARGET-INDEPENDENT SYNTHETIC FORWARD RUN FROM NEAR-FLAT LAYERED STRATA (PROTOCOL_FLAT_STRATA_V1) — NOT A REAL-SITE FIT OR HISTORICAL RECONSTRUCTION",
+    "approved_r2_design_anchor": {
+      "r2_proposal_md": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v10_0_cp110a_r2_flat_strata_and_dt_bifurcation_design/V100A_R2_CP110A_DESIGN_PROPOSAL.md",
+      "r2_proposal_sha256": "ffcb6f96b62bc6c9e80c911ea077c5c06bd03111c2e2feac0fcf66ababc774be",
+      "r2_spec_json": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v10_0_cp110a_r2_flat_strata_and_dt_bifurcation_design/FROZEN_V100A_R2_CP110A_DESIGN_SPEC.json",
+      "r2_spec_sha256": "ed86fa53af8bc848b64fe65a43e4dfae9d0c633ad50e298da759e3cb0ffa316f",
+      "r2_review_md": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v10_0_cp110a_r2_flat_strata_and_dt_bifurcation_design/V100A_R2_CP110A_INDEPENDENT_FEASIBILITY_REVIEW.md",
+      "r2_review_sha256": "d26ad68315fc4dc6c1ed403d73c7276af6e8a532ef9d9716b8ddcc301e4c687f",
+      "r2_review_verdict": "APPROVE_V100A_R2_CP110A_DESIGN_PROPOSAL",
+      "r1_review_sha256_immutable": "ab767657b895db67424cc06961b62b29b2eaed5e76565b86fa171c7f1c4d7de3"
+    },
+    "engine_binary": {
+      "relpath": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/preregistration_lock_v32_immutable/libspace_lem_1239dfd52731.dylib",
+      "sha256": "8196430af6a9e400be0701e5e119cc9280509eca50804c1389b255b4be1479a9",
+      "source_cpp_relpath": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/release_src/engine/space_lem.cpp",
+      "source_cpp_sha256": "1239dfd527313fe3018256ee0d8cae40e8108e6fbc9baed0bb5dab97bd87be01",
+      "unmodified_e0_locked": true,
+      "new_cpp_build_required": false
+    },
+    "grid": {
+      "nx": 200,
+      "ny": 200,
+      "dx_m": 25.0,
+      "dy_m": 25.0,
+      "domain_km": [
+        5.0,
+        5.0
+      ],
+      "interior_cells": 39204,
+      "interior_area_km2": 24.5025,
+      "coordinate_convention": "idx = j * nx + i; axis 0 = row j (y: S=0 -> N=199), axis 1 = col i (x: W=0 -> E=199); downtilt West = (-1, 0) Cartesian = (drow=0, dcol=-1) NumPy"
+    },
+    "pink_noise_ic": {
+      "z0_m": 0.0,
+      "bandpass_lambda_m": [
+        250.0,
+        1500.0
+      ],
+      "active_fft_modes": 1220,
+      "cosine_taper_width_m": 100.0,
+      "interior_mean_m": 0.0,
+      "interior_std_m": 0.75,
+      "perimeter_ring_R_m": 0.0,
+      "perimeter_ring_H_m": 0.0,
+      "iso_band_required_range": [
+        0.85,
+        1.15
+      ],
+      "seeds": {
+        "s_1": {
+          "tag": "PROTOCOL_FLAT_STRATA_V1|SEED_1",
+          "seed_uint32_hex": "0x2243e60b",
+          "seed_uint32": 574875147,
+          "verified_min_max_m": [
+            -2.8197,
+            2.7515
+          ],
+          "verified_initial_relief_m": 5.5712,
+          "verified_grad_med": 0.00797,
+          "verified_iso_band": 1.0503
+        },
+        "s_2": {
+          "tag": "PROTOCOL_FLAT_STRATA_V1|SEED_2",
+          "seed_uint32_hex": "0x3fa1c6b1",
+          "seed_uint32": 1067566769,
+          "verified_min_max_m": [
+            -2.8384,
+            2.7138
+          ],
+          "verified_initial_relief_m": 5.5522,
+          "verified_grad_med": 0.00846,
+          "verified_iso_band": 0.9764
+        },
+        "s_3": {
+          "tag": "PROTOCOL_FLAT_STRATA_V1|SEED_3",
+          "seed_uint32_hex": "0x3d32cbe3",
+          "seed_uint32": 1026739171,
+          "verified_min_max_m": [
+            -2.7526,
+            2.501
+          ],
+          "verified_initial_relief_m": 5.2536,
+          "verified_grad_med": 0.00797,
+          "verified_iso_band": 0.9659
+        }
+      }
+    },
+    "protocol_firewall": {
+      "protocol_id": "PROTOCOL_FLAT_STRATA_V1",
+      "strictly_separate_from": "PROTOCOL_IC400_ELDER_CREEK",
+      "banner": "TARGET-INDEPENDENT SYNTHETIC FORWARD RUN FROM NEAR-FLAT LAYERED STRATA (PROTOCOL_FLAT_STRATA_V1) — NOT A REAL-SITE FIT OR HISTORICAL RECONSTRUCTION",
+      "r2_protocol_banner": "SYNTHETIC TARGET-INDEPENDENT FLAT-STRATA FORMATION EXPERIMENT — ZERO DEM INPUT — NOT AN ELDER CREEK RECONSTRUCTION OR POINTWISE RMSE BENCHMARK",
+      "dedicated_csv_filename": "cp110_flat_strata_benchmark_trend.csv",
+      "dedicated_csv_column_count": 70,
+      "dedicated_csv_columns": [
+        "trial_index",
+        "attempt",
+        "protocol_id",
+        "arm_id",
+        "arm_role",
+        "seed_id",
+        "grid_nx",
+        "grid_ny",
+        "dx_m",
+        "duration_yr",
+        "dt_yr",
+        "n_steps",
+        "routing_mode",
+        "mfd_p",
+        "lith_mode",
+        "lith_order",
+        "K_base",
+        "lith_K_ratio",
+        "lith_thick_m",
+        "lith_z_mid_m",
+        "lith_dip_deg",
+        "lith_log_blend",
+        "cliff_diff_enable",
+        "D_hill_m2_yr",
+        "S_crit",
+        "omega_crit",
+        "A_crit_m2",
+        "mech_id",
+        "U_mean_m_yr",
+        "U_tilt_grad_m_yr_per_km",
+        "micro_rms_m",
+        "rc",
+        "diag_ok",
+        "finite_ok",
+        "rel_closure_err",
+        "pcg_substeps",
+        "pcg_cap",
+        "pcg_frac",
+        "max_H_final_m",
+        "n_4nb_gt_Sc_eff",
+        "n_4nb_gt_1p25",
+        "call_wall_s",
+        "relief_max_min_m",
+        "relief_p95_p05_m",
+        "hypsometric_integral",
+        "hard_exposed_frac",
+        "soft_exposed_frac",
+        "contact_breached_flag",
+        "slope_med_hard_xband",
+        "slope_med_soft_xband",
+        "hard_soft_slope_ratio_xband",
+        "slope_p90_all",
+        "slope_p99_all",
+        "ksn_hard_lip_med",
+        "ksn_soft_bg_med",
+        "ksn_contact_step_ratio",
+        "knickzone_contact_offset_m",
+        "Dd_km_per_km2",
+        "valley_spacing_2edt_m",
+        "hack_h",
+        "hack_r2",
+        "theta_all",
+        "trunk_flow_cos_downtilt",
+        "trunk_flow_resultant_R",
+        "E_grid_iso",
+        "flute_4_8_excess",
+        "psd_beta_2d_200_1000",
+        "hard_valid_pass",
+        "protocol_gates_pass",
+        "gate_verdict"
+      ],
+      "forbidden_keys": [
+        "rmse_cal",
+        "rmse_hold",
+        "rmse_basin",
+        "rmse_vs_obs",
+        "f1_cal",
+        "f1_hold",
+        "f1_basin",
+        "f1_vs_obs",
+        "rmF1_50"
+      ],
+      "elder_creek_trials_untouched": 41,
+      "elder_creek_csv_never_loaded_or_appended": true,
+      "elder_creek_dem_never_loaded": true,
+      "elder_creek_one_way_context": {
+        "role": "ONE_WAY_REAL_TERRAIN_CONTEXT_ONLY__NEVER_FITTING_TARGET_OR_PASS_FAIL_GATE",
+        "geology_note": "Elder Creek (USGS 11475560) is steeply dipping Franciscan Complex Yager Terrane turbidites, NOT flat sedimentary strata.",
+        "hypsometric_curve_a_over_A": [
+          0.0,
+          0.1,
+          0.25,
+          0.5,
+          0.75,
+          0.9,
+          1.0
+        ],
+        "hypsometric_curve_h_over_H": [
+          1.0,
+          0.802,
+          0.667,
+          0.499,
+          0.318,
+          0.178,
+          0.0
+        ],
+        "hypsometric_integral": 0.493,
+        "relief_max_min_m": 864.16,
+        "Dd_obs_km_per_km2": 2.0065,
+        "hack_h_A_ge_0p10": 0.5195,
+        "E_grid_iso": 0.917386
+      }
+    },
+    "r2_advisories_implemented": {
+      "R2-ADV-01": "flute_4_8_excess strictly uses ln(mean(P_2D)) vs mean(ln k) over 12 equal log-k bins in off-axis lambda in [200, 1000] m (zero Jensen Euler-gamma inflation; verified synthetic k^-4 ~ 1.0443, 2.5x fluted ~ 5.8709).",
+      "R2-ADV-02": "Logs BOTH primary G4 caprock-lip [0..+150 m] cap M_HARD vs off-apron [-450..-150 m] cap M_SOFT AND companion pure-unit off-lip [+100..+350 m] R_ksn_contact across up to K=5 trunks.",
+      "R2-ADV-03": "Logs BOTH primary G3_nc1 6-strip x-band slope null AND companion ridge-trimmed NC-1 slope + NC-3 uniform-U slope ratio; explicitly distinguishes geometric exposure polarity Delta_hf_rc from dynamic HI/k_sn polarity in G6.",
+      "R2-ADV-04": "Zero stale typos between V100B_CP110B_DESIGN.md and FROZEN_V100B_CP110B_SPEC.json, enforced by automated design-doc parity unit test."
+    },
+    "arms": [
+      {
+        "trial_index": 1,
+        "arm_id": "FS-P1",
+        "arm_role": "PRIMARY_STRATA",
+        "seed_id": "s_1",
+        "lith_order": "HARD_OVER_SOFT",
+        "dt_yr": 500.0,
+        "n_steps": 1500,
+        "pcg_iter_cap": 1440000,
+        "pcg_warn_half_cap": 720000,
+        "diff_keys_vs_FS_P1": [],
+        "U_mean_m_yr": 0.00046666666666666666,
+        "U_tilt_grad_m_yr_per_km": 5.6e-05,
+        "solver_calls": 1,
+        "purpose": "Primary FIX-B tilted hard-over-soft caprock plateau (h_cap=140 m, K_base=1.2e-5, T=0.75 Myr, W_tot=350 m, cliff_diff_enable=1); paired seed s_1 vs NC-1..NC-4 and FS-DT.",
+        "sim_config": {
+          "nx": 200,
+          "ny": 200,
+          "dx": 25.0,
+          "dy": 25.0,
+          "n_steps": 1500,
+          "duration_yr": 750000.0,
+          "outlet_mask": 15,
+          "bc_mode": 0,
+          "routing_mode": 2,
+          "mfd_p": 2.0,
+          "z0": 0.0,
+          "sx": 0.0,
+          "sy": 0.0,
+          "H0": 0.0,
+          "noise_rms": 0.0,
+          "runoff_r": 1.0,
+          "K_r": 1.2e-05,
+          "K_s": 1.2e-05,
+          "m_exp": 0.5,
+          "V_settle": 1.0,
+          "H_star": 0.5,
+          "phi": 0.3,
+          "F_f": 0.2,
+          "A_crit": 0.0,
+          "space_gs_iters": 6,
+          "D_hill": 0.02,
+          "S_crit": 1.25,
+          "alpha_crit": 0.92,
+          "diff_2d_iso": 1,
+          "mech_id": 6,
+          "uniform_U": 0.0,
+          "facing": 1.0,
+          "W_tot": 350.0,
+          "x0_m": -2500.0,
+          "strike_deg": 0.0,
+          "kappa_f": 0.0,
+          "dip_deg": 80.0,
+          "hinge_w": 60.0,
+          "f_hw": 0.0,
+          "g_y": 0.0,
+          "c_y": 0.0,
+          "u_fw": 0.0,
+          "g_fw": 0.0,
+          "lambda_flex": 1000000000.0,
+          "a_roll": 0.0,
+          "L_roll": 200.0,
+          "a_grab": 0.0,
+          "w_grab": 100.0,
+          "n_inflows": 0,
+          "inflow_edge": [
+            0,
+            0
+          ],
+          "inflow_pos": [
+            0.0,
+            0.0
+          ],
+          "inflow_sigma": [
+            0.0,
+            0.0
+          ],
+          "inflow_A_ext": [
+            0.0,
+            0.0
+          ],
+          "inflow_beta_sed": [
+            0.0,
+            0.0
+          ],
+          "inflow_d_apex": [
+            0.0,
+            0.0
+          ],
+          "record_stride": 0,
+          "lith_mode": 1,
+          "lith_K_ratio": 0.2,
+          "lith_z_mid": 30.0,
+          "lith_thick": 340.0,
+          "lith_dip_deg": 0.0,
+          "lith_strike_deg": 0.0,
+          "lith_kappa": 0.0,
+          "lith_plunge_y": 0.0,
+          "lith_trans_w": 10.0,
+          "lith_x0_m": 2500.0,
+          "lith2_z_offset": -200.0,
+          "lith2_thick": 40.0,
+          "lith2_K_ratio": 1.0,
+          "range_width_m": 10000.0,
+          "range_east_w": 80.0,
+          "range_asym": 0.6,
+          "inflow_p_fan": [
+            3.0,
+            3.0
+          ],
+          "range_east_dstrike_deg": 0.0,
+          "sy_hw": 0.0,
+          "inflow_front_strike_deg": 0.0,
+          "mfd_p_chan": 12.0,
+          "A_trans": 50000.0,
+          "omega_crit": 0.0,
+          "lith_log_blend": 1,
+          "cliff_diff_enable": 1,
+          "S_cliff": 1.55,
+          "cliff_D_gamma": 0.25,
+          "joint_amp": 0.0,
+          "joint_angle_deg": 0.0,
+          "joint_lambda_m": 220.0,
+          "joint_seed": 101,
+          "micro_rough_m": 0.0,
+          "inflow_L_inf_m": 0.0,
+          "range_convex_shoulder": 0
+        }
+      },
+      {
+        "trial_index": 2,
+        "arm_id": "FS-P2",
+        "arm_role": "SEED_REPLICATE",
+        "seed_id": "s_2",
+        "lith_order": "HARD_OVER_SOFT",
+        "dt_yr": 500.0,
+        "n_steps": 1500,
+        "pcg_iter_cap": 1440000,
+        "pcg_warn_half_cap": 720000,
+        "diff_keys_vs_FS_P1": [],
+        "U_mean_m_yr": 0.00046666666666666666,
+        "U_tilt_grad_m_yr_per_km": 5.6e-05,
+        "solver_calls": 1,
+        "purpose": "Independent cryptographic pink-noise seed s_2 for multi-seed macroscopic invariance (CV < 10%).",
+        "sim_config": {
+          "nx": 200,
+          "ny": 200,
+          "dx": 25.0,
+          "dy": 25.0,
+          "n_steps": 1500,
+          "duration_yr": 750000.0,
+          "outlet_mask": 15,
+          "bc_mode": 0,
+          "routing_mode": 2,
+          "mfd_p": 2.0,
+          "z0": 0.0,
+          "sx": 0.0,
+          "sy": 0.0,
+          "H0": 0.0,
+          "noise_rms": 0.0,
+          "runoff_r": 1.0,
+          "K_r": 1.2e-05,
+          "K_s": 1.2e-05,
+          "m_exp": 0.5,
+          "V_settle": 1.0,
+          "H_star": 0.5,
+          "phi": 0.3,
+          "F_f": 0.2,
+          "A_crit": 0.0,
+          "space_gs_iters": 6,
+          "D_hill": 0.02,
+          "S_crit": 1.25,
+          "alpha_crit": 0.92,
+          "diff_2d_iso": 1,
+          "mech_id": 6,
+          "uniform_U": 0.0,
+          "facing": 1.0,
+          "W_tot": 350.0,
+          "x0_m": -2500.0,
+          "strike_deg": 0.0,
+          "kappa_f": 0.0,
+          "dip_deg": 80.0,
+          "hinge_w": 60.0,
+          "f_hw": 0.0,
+          "g_y": 0.0,
+          "c_y": 0.0,
+          "u_fw": 0.0,
+          "g_fw": 0.0,
+          "lambda_flex": 1000000000.0,
+          "a_roll": 0.0,
+          "L_roll": 200.0,
+          "a_grab": 0.0,
+          "w_grab": 100.0,
+          "n_inflows": 0,
+          "inflow_edge": [
+            0,
+            0
+          ],
+          "inflow_pos": [
+            0.0,
+            0.0
+          ],
+          "inflow_sigma": [
+            0.0,
+            0.0
+          ],
+          "inflow_A_ext": [
+            0.0,
+            0.0
+          ],
+          "inflow_beta_sed": [
+            0.0,
+            0.0
+          ],
+          "inflow_d_apex": [
+            0.0,
+            0.0
+          ],
+          "record_stride": 0,
+          "lith_mode": 1,
+          "lith_K_ratio": 0.2,
+          "lith_z_mid": 30.0,
+          "lith_thick": 340.0,
+          "lith_dip_deg": 0.0,
+          "lith_strike_deg": 0.0,
+          "lith_kappa": 0.0,
+          "lith_plunge_y": 0.0,
+          "lith_trans_w": 10.0,
+          "lith_x0_m": 2500.0,
+          "lith2_z_offset": -200.0,
+          "lith2_thick": 40.0,
+          "lith2_K_ratio": 1.0,
+          "range_width_m": 10000.0,
+          "range_east_w": 80.0,
+          "range_asym": 0.6,
+          "inflow_p_fan": [
+            3.0,
+            3.0
+          ],
+          "range_east_dstrike_deg": 0.0,
+          "sy_hw": 0.0,
+          "inflow_front_strike_deg": 0.0,
+          "mfd_p_chan": 12.0,
+          "A_trans": 50000.0,
+          "omega_crit": 0.0,
+          "lith_log_blend": 1,
+          "cliff_diff_enable": 1,
+          "S_cliff": 1.55,
+          "cliff_D_gamma": 0.25,
+          "joint_amp": 0.0,
+          "joint_angle_deg": 0.0,
+          "joint_lambda_m": 220.0,
+          "joint_seed": 101,
+          "micro_rough_m": 0.0,
+          "inflow_L_inf_m": 0.0,
+          "range_convex_shoulder": 0
+        }
+      },
+      {
+        "trial_index": 3,
+        "arm_id": "FS-P3",
+        "arm_role": "SEED_REPLICATE",
+        "seed_id": "s_3",
+        "lith_order": "HARD_OVER_SOFT",
+        "dt_yr": 500.0,
+        "n_steps": 1500,
+        "pcg_iter_cap": 1440000,
+        "pcg_warn_half_cap": 720000,
+        "diff_keys_vs_FS_P1": [],
+        "U_mean_m_yr": 0.00046666666666666666,
+        "U_tilt_grad_m_yr_per_km": 5.6e-05,
+        "solver_calls": 1,
+        "purpose": "Independent cryptographic pink-noise seed s_3 for multi-seed macroscopic invariance (CV < 10%).",
+        "sim_config": {
+          "nx": 200,
+          "ny": 200,
+          "dx": 25.0,
+          "dy": 25.0,
+          "n_steps": 1500,
+          "duration_yr": 750000.0,
+          "outlet_mask": 15,
+          "bc_mode": 0,
+          "routing_mode": 2,
+          "mfd_p": 2.0,
+          "z0": 0.0,
+          "sx": 0.0,
+          "sy": 0.0,
+          "H0": 0.0,
+          "noise_rms": 0.0,
+          "runoff_r": 1.0,
+          "K_r": 1.2e-05,
+          "K_s": 1.2e-05,
+          "m_exp": 0.5,
+          "V_settle": 1.0,
+          "H_star": 0.5,
+          "phi": 0.3,
+          "F_f": 0.2,
+          "A_crit": 0.0,
+          "space_gs_iters": 6,
+          "D_hill": 0.02,
+          "S_crit": 1.25,
+          "alpha_crit": 0.92,
+          "diff_2d_iso": 1,
+          "mech_id": 6,
+          "uniform_U": 0.0,
+          "facing": 1.0,
+          "W_tot": 350.0,
+          "x0_m": -2500.0,
+          "strike_deg": 0.0,
+          "kappa_f": 0.0,
+          "dip_deg": 80.0,
+          "hinge_w": 60.0,
+          "f_hw": 0.0,
+          "g_y": 0.0,
+          "c_y": 0.0,
+          "u_fw": 0.0,
+          "g_fw": 0.0,
+          "lambda_flex": 1000000000.0,
+          "a_roll": 0.0,
+          "L_roll": 200.0,
+          "a_grab": 0.0,
+          "w_grab": 100.0,
+          "n_inflows": 0,
+          "inflow_edge": [
+            0,
+            0
+          ],
+          "inflow_pos": [
+            0.0,
+            0.0
+          ],
+          "inflow_sigma": [
+            0.0,
+            0.0
+          ],
+          "inflow_A_ext": [
+            0.0,
+            0.0
+          ],
+          "inflow_beta_sed": [
+            0.0,
+            0.0
+          ],
+          "inflow_d_apex": [
+            0.0,
+            0.0
+          ],
+          "record_stride": 0,
+          "lith_mode": 1,
+          "lith_K_ratio": 0.2,
+          "lith_z_mid": 30.0,
+          "lith_thick": 340.0,
+          "lith_dip_deg": 0.0,
+          "lith_strike_deg": 0.0,
+          "lith_kappa": 0.0,
+          "lith_plunge_y": 0.0,
+          "lith_trans_w": 10.0,
+          "lith_x0_m": 2500.0,
+          "lith2_z_offset": -200.0,
+          "lith2_thick": 40.0,
+          "lith2_K_ratio": 1.0,
+          "range_width_m": 10000.0,
+          "range_east_w": 80.0,
+          "range_asym": 0.6,
+          "inflow_p_fan": [
+            3.0,
+            3.0
+          ],
+          "range_east_dstrike_deg": 0.0,
+          "sy_hw": 0.0,
+          "inflow_front_strike_deg": 0.0,
+          "mfd_p_chan": 12.0,
+          "A_trans": 50000.0,
+          "omega_crit": 0.0,
+          "lith_log_blend": 1,
+          "cliff_diff_enable": 1,
+          "S_cliff": 1.55,
+          "cliff_D_gamma": 0.25,
+          "joint_amp": 0.0,
+          "joint_angle_deg": 0.0,
+          "joint_lambda_m": 220.0,
+          "joint_seed": 101,
+          "micro_rough_m": 0.0,
+          "inflow_L_inf_m": 0.0,
+          "range_convex_shoulder": 0
+        }
+      },
+      {
+        "trial_index": 4,
+        "arm_id": "NC-1",
+        "arm_role": "NC1_UNIFORM_NULL",
+        "seed_id": "s_1",
+        "lith_order": "UNIFORM",
+        "dt_yr": 500.0,
+        "n_steps": 1500,
+        "pcg_iter_cap": 1440000,
+        "pcg_warn_half_cap": 720000,
+        "diff_keys_vs_FS_P1": [
+          "lith_K_ratio",
+          "lith_mode"
+        ],
+        "U_mean_m_yr": 0.00046666666666666666,
+        "U_tilt_grad_m_yr_per_km": 5.6e-05,
+        "solver_calls": 1,
+        "purpose": "Uniform-erodibility negative control (same s_1, same tilt, zero strata -> hard_frac=0 identically so cliff_diff is inactive); evaluated via monotonic elevation-quantile eta_c_virt_NC1 (G4_nc1) and x-band-matched slope null (G3_nc1).",
+        "sim_config": {
+          "nx": 200,
+          "ny": 200,
+          "dx": 25.0,
+          "dy": 25.0,
+          "n_steps": 1500,
+          "duration_yr": 750000.0,
+          "outlet_mask": 15,
+          "bc_mode": 0,
+          "routing_mode": 2,
+          "mfd_p": 2.0,
+          "z0": 0.0,
+          "sx": 0.0,
+          "sy": 0.0,
+          "H0": 0.0,
+          "noise_rms": 0.0,
+          "runoff_r": 1.0,
+          "K_r": 1.2e-05,
+          "K_s": 1.2e-05,
+          "m_exp": 0.5,
+          "V_settle": 1.0,
+          "H_star": 0.5,
+          "phi": 0.3,
+          "F_f": 0.2,
+          "A_crit": 0.0,
+          "space_gs_iters": 6,
+          "D_hill": 0.02,
+          "S_crit": 1.25,
+          "alpha_crit": 0.92,
+          "diff_2d_iso": 1,
+          "mech_id": 6,
+          "uniform_U": 0.0,
+          "facing": 1.0,
+          "W_tot": 350.0,
+          "x0_m": -2500.0,
+          "strike_deg": 0.0,
+          "kappa_f": 0.0,
+          "dip_deg": 80.0,
+          "hinge_w": 60.0,
+          "f_hw": 0.0,
+          "g_y": 0.0,
+          "c_y": 0.0,
+          "u_fw": 0.0,
+          "g_fw": 0.0,
+          "lambda_flex": 1000000000.0,
+          "a_roll": 0.0,
+          "L_roll": 200.0,
+          "a_grab": 0.0,
+          "w_grab": 100.0,
+          "n_inflows": 0,
+          "inflow_edge": [
+            0,
+            0
+          ],
+          "inflow_pos": [
+            0.0,
+            0.0
+          ],
+          "inflow_sigma": [
+            0.0,
+            0.0
+          ],
+          "inflow_A_ext": [
+            0.0,
+            0.0
+          ],
+          "inflow_beta_sed": [
+            0.0,
+            0.0
+          ],
+          "inflow_d_apex": [
+            0.0,
+            0.0
+          ],
+          "record_stride": 0,
+          "lith_mode": 0,
+          "lith_K_ratio": 1.0,
+          "lith_z_mid": 30.0,
+          "lith_thick": 340.0,
+          "lith_dip_deg": 0.0,
+          "lith_strike_deg": 0.0,
+          "lith_kappa": 0.0,
+          "lith_plunge_y": 0.0,
+          "lith_trans_w": 10.0,
+          "lith_x0_m": 2500.0,
+          "lith2_z_offset": -200.0,
+          "lith2_thick": 40.0,
+          "lith2_K_ratio": 1.0,
+          "range_width_m": 10000.0,
+          "range_east_w": 80.0,
+          "range_asym": 0.6,
+          "inflow_p_fan": [
+            3.0,
+            3.0
+          ],
+          "range_east_dstrike_deg": 0.0,
+          "sy_hw": 0.0,
+          "inflow_front_strike_deg": 0.0,
+          "mfd_p_chan": 12.0,
+          "A_trans": 50000.0,
+          "omega_crit": 0.0,
+          "lith_log_blend": 1,
+          "cliff_diff_enable": 1,
+          "S_cliff": 1.55,
+          "cliff_D_gamma": 0.25,
+          "joint_amp": 0.0,
+          "joint_angle_deg": 0.0,
+          "joint_lambda_m": 220.0,
+          "joint_seed": 101,
+          "micro_rough_m": 0.0,
+          "inflow_L_inf_m": 0.0,
+          "range_convex_shoulder": 0
+        }
+      },
+      {
+        "trial_index": 5,
+        "arm_id": "NC-2",
+        "arm_role": "NC2_ZERO_UPLIFT",
+        "seed_id": "s_1",
+        "lith_order": "HARD_OVER_SOFT",
+        "dt_yr": 500.0,
+        "n_steps": 1500,
+        "pcg_iter_cap": 1440000,
+        "pcg_warn_half_cap": 720000,
+        "diff_keys_vs_FS_P1": [
+          "W_tot",
+          "mech_id",
+          "range_asym"
+        ],
+        "U_mean_m_yr": 0.0,
+        "U_tilt_grad_m_yr_per_km": 0.0,
+        "solver_calls": 1,
+        "purpose": "Zero-uplift negative control (same s_1, same caprock); falsifies spurious relief growth, boundary leakage, or spontaneous carving.",
+        "sim_config": {
+          "nx": 200,
+          "ny": 200,
+          "dx": 25.0,
+          "dy": 25.0,
+          "n_steps": 1500,
+          "duration_yr": 750000.0,
+          "outlet_mask": 15,
+          "bc_mode": 0,
+          "routing_mode": 2,
+          "mfd_p": 2.0,
+          "z0": 0.0,
+          "sx": 0.0,
+          "sy": 0.0,
+          "H0": 0.0,
+          "noise_rms": 0.0,
+          "runoff_r": 1.0,
+          "K_r": 1.2e-05,
+          "K_s": 1.2e-05,
+          "m_exp": 0.5,
+          "V_settle": 1.0,
+          "H_star": 0.5,
+          "phi": 0.3,
+          "F_f": 0.2,
+          "A_crit": 0.0,
+          "space_gs_iters": 6,
+          "D_hill": 0.02,
+          "S_crit": 1.25,
+          "alpha_crit": 0.92,
+          "diff_2d_iso": 1,
+          "mech_id": 0,
+          "uniform_U": 0.0,
+          "facing": 1.0,
+          "W_tot": 0.0,
+          "x0_m": -2500.0,
+          "strike_deg": 0.0,
+          "kappa_f": 0.0,
+          "dip_deg": 80.0,
+          "hinge_w": 60.0,
+          "f_hw": 0.0,
+          "g_y": 0.0,
+          "c_y": 0.0,
+          "u_fw": 0.0,
+          "g_fw": 0.0,
+          "lambda_flex": 1000000000.0,
+          "a_roll": 0.0,
+          "L_roll": 200.0,
+          "a_grab": 0.0,
+          "w_grab": 100.0,
+          "n_inflows": 0,
+          "inflow_edge": [
+            0,
+            0
+          ],
+          "inflow_pos": [
+            0.0,
+            0.0
+          ],
+          "inflow_sigma": [
+            0.0,
+            0.0
+          ],
+          "inflow_A_ext": [
+            0.0,
+            0.0
+          ],
+          "inflow_beta_sed": [
+            0.0,
+            0.0
+          ],
+          "inflow_d_apex": [
+            0.0,
+            0.0
+          ],
+          "record_stride": 0,
+          "lith_mode": 1,
+          "lith_K_ratio": 0.2,
+          "lith_z_mid": 30.0,
+          "lith_thick": 340.0,
+          "lith_dip_deg": 0.0,
+          "lith_strike_deg": 0.0,
+          "lith_kappa": 0.0,
+          "lith_plunge_y": 0.0,
+          "lith_trans_w": 10.0,
+          "lith_x0_m": 2500.0,
+          "lith2_z_offset": -200.0,
+          "lith2_thick": 40.0,
+          "lith2_K_ratio": 1.0,
+          "range_width_m": 10000.0,
+          "range_east_w": 80.0,
+          "range_asym": 0.0,
+          "inflow_p_fan": [
+            3.0,
+            3.0
+          ],
+          "range_east_dstrike_deg": 0.0,
+          "sy_hw": 0.0,
+          "inflow_front_strike_deg": 0.0,
+          "mfd_p_chan": 12.0,
+          "A_trans": 50000.0,
+          "omega_crit": 0.0,
+          "lith_log_blend": 1,
+          "cliff_diff_enable": 1,
+          "S_cliff": 1.55,
+          "cliff_D_gamma": 0.25,
+          "joint_amp": 0.0,
+          "joint_angle_deg": 0.0,
+          "joint_lambda_m": 220.0,
+          "joint_seed": 101,
+          "micro_rough_m": 0.0,
+          "inflow_L_inf_m": 0.0,
+          "range_convex_shoulder": 0
+        }
+      },
+      {
+        "trial_index": 6,
+        "arm_id": "NC-3",
+        "arm_role": "NC3_NO_TILT",
+        "seed_id": "s_1",
+        "lith_order": "HARD_OVER_SOFT",
+        "dt_yr": 500.0,
+        "n_steps": 1500,
+        "pcg_iter_cap": 1440000,
+        "pcg_warn_half_cap": 720000,
+        "diff_keys_vs_FS_P1": [
+          "range_asym"
+        ],
+        "U_mean_m_yr": 0.00046666666666666666,
+        "U_tilt_grad_m_yr_per_km": 0.0,
+        "solver_calls": 1,
+        "purpose": "Zero-tilt negative control (same s_1, same caprock, bit-exact identical mean uplift 350.000000000000 m, 0.00 deg tilt); isolates spatial uplift tilt on 4-edge symmetric Dirichlet domain.",
+        "sim_config": {
+          "nx": 200,
+          "ny": 200,
+          "dx": 25.0,
+          "dy": 25.0,
+          "n_steps": 1500,
+          "duration_yr": 750000.0,
+          "outlet_mask": 15,
+          "bc_mode": 0,
+          "routing_mode": 2,
+          "mfd_p": 2.0,
+          "z0": 0.0,
+          "sx": 0.0,
+          "sy": 0.0,
+          "H0": 0.0,
+          "noise_rms": 0.0,
+          "runoff_r": 1.0,
+          "K_r": 1.2e-05,
+          "K_s": 1.2e-05,
+          "m_exp": 0.5,
+          "V_settle": 1.0,
+          "H_star": 0.5,
+          "phi": 0.3,
+          "F_f": 0.2,
+          "A_crit": 0.0,
+          "space_gs_iters": 6,
+          "D_hill": 0.02,
+          "S_crit": 1.25,
+          "alpha_crit": 0.92,
+          "diff_2d_iso": 1,
+          "mech_id": 6,
+          "uniform_U": 0.0,
+          "facing": 1.0,
+          "W_tot": 350.0,
+          "x0_m": -2500.0,
+          "strike_deg": 0.0,
+          "kappa_f": 0.0,
+          "dip_deg": 80.0,
+          "hinge_w": 60.0,
+          "f_hw": 0.0,
+          "g_y": 0.0,
+          "c_y": 0.0,
+          "u_fw": 0.0,
+          "g_fw": 0.0,
+          "lambda_flex": 1000000000.0,
+          "a_roll": 0.0,
+          "L_roll": 200.0,
+          "a_grab": 0.0,
+          "w_grab": 100.0,
+          "n_inflows": 0,
+          "inflow_edge": [
+            0,
+            0
+          ],
+          "inflow_pos": [
+            0.0,
+            0.0
+          ],
+          "inflow_sigma": [
+            0.0,
+            0.0
+          ],
+          "inflow_A_ext": [
+            0.0,
+            0.0
+          ],
+          "inflow_beta_sed": [
+            0.0,
+            0.0
+          ],
+          "inflow_d_apex": [
+            0.0,
+            0.0
+          ],
+          "record_stride": 0,
+          "lith_mode": 1,
+          "lith_K_ratio": 0.2,
+          "lith_z_mid": 30.0,
+          "lith_thick": 340.0,
+          "lith_dip_deg": 0.0,
+          "lith_strike_deg": 0.0,
+          "lith_kappa": 0.0,
+          "lith_plunge_y": 0.0,
+          "lith_trans_w": 10.0,
+          "lith_x0_m": 2500.0,
+          "lith2_z_offset": -200.0,
+          "lith2_thick": 40.0,
+          "lith2_K_ratio": 1.0,
+          "range_width_m": 10000.0,
+          "range_east_w": 80.0,
+          "range_asym": 0.0,
+          "inflow_p_fan": [
+            3.0,
+            3.0
+          ],
+          "range_east_dstrike_deg": 0.0,
+          "sy_hw": 0.0,
+          "inflow_front_strike_deg": 0.0,
+          "mfd_p_chan": 12.0,
+          "A_trans": 50000.0,
+          "omega_crit": 0.0,
+          "lith_log_blend": 1,
+          "cliff_diff_enable": 1,
+          "S_cliff": 1.55,
+          "cliff_D_gamma": 0.25,
+          "joint_amp": 0.0,
+          "joint_angle_deg": 0.0,
+          "joint_lambda_m": 220.0,
+          "joint_seed": 101,
+          "micro_rough_m": 0.0,
+          "inflow_L_inf_m": 0.0,
+          "range_convex_shoulder": 0
+        }
+      },
+      {
+        "trial_index": 7,
+        "arm_id": "NC-4",
+        "arm_role": "NC4_INVERTED_STRATA",
+        "seed_id": "s_1",
+        "lith_order": "SOFT_OVER_HARD",
+        "dt_yr": 500.0,
+        "n_steps": 1500,
+        "pcg_iter_cap": 1440000,
+        "pcg_warn_half_cap": 720000,
+        "diff_keys_vs_FS_P1": [
+          "lith_thick",
+          "lith_z_mid"
+        ],
+        "U_mean_m_yr": 0.00046666666666666666,
+        "U_tilt_grad_m_yr_per_km": 5.6e-05,
+        "solver_calls": 1,
+        "purpose": "Opposite stratigraphic polarity control (Forte et al., 2016): 140 m soft overburden over [-1000, -140] m resistant bedrock at identical -140.0 m contact depth.",
+        "sim_config": {
+          "nx": 200,
+          "ny": 200,
+          "dx": 25.0,
+          "dy": 25.0,
+          "n_steps": 1500,
+          "duration_yr": 750000.0,
+          "outlet_mask": 15,
+          "bc_mode": 0,
+          "routing_mode": 2,
+          "mfd_p": 2.0,
+          "z0": 0.0,
+          "sx": 0.0,
+          "sy": 0.0,
+          "H0": 0.0,
+          "noise_rms": 0.0,
+          "runoff_r": 1.0,
+          "K_r": 1.2e-05,
+          "K_s": 1.2e-05,
+          "m_exp": 0.5,
+          "V_settle": 1.0,
+          "H_star": 0.5,
+          "phi": 0.3,
+          "F_f": 0.2,
+          "A_crit": 0.0,
+          "space_gs_iters": 6,
+          "D_hill": 0.02,
+          "S_crit": 1.25,
+          "alpha_crit": 0.92,
+          "diff_2d_iso": 1,
+          "mech_id": 6,
+          "uniform_U": 0.0,
+          "facing": 1.0,
+          "W_tot": 350.0,
+          "x0_m": -2500.0,
+          "strike_deg": 0.0,
+          "kappa_f": 0.0,
+          "dip_deg": 80.0,
+          "hinge_w": 60.0,
+          "f_hw": 0.0,
+          "g_y": 0.0,
+          "c_y": 0.0,
+          "u_fw": 0.0,
+          "g_fw": 0.0,
+          "lambda_flex": 1000000000.0,
+          "a_roll": 0.0,
+          "L_roll": 200.0,
+          "a_grab": 0.0,
+          "w_grab": 100.0,
+          "n_inflows": 0,
+          "inflow_edge": [
+            0,
+            0
+          ],
+          "inflow_pos": [
+            0.0,
+            0.0
+          ],
+          "inflow_sigma": [
+            0.0,
+            0.0
+          ],
+          "inflow_A_ext": [
+            0.0,
+            0.0
+          ],
+          "inflow_beta_sed": [
+            0.0,
+            0.0
+          ],
+          "inflow_d_apex": [
+            0.0,
+            0.0
+          ],
+          "record_stride": 0,
+          "lith_mode": 1,
+          "lith_K_ratio": 0.2,
+          "lith_z_mid": -570.0,
+          "lith_thick": 860.0,
+          "lith_dip_deg": 0.0,
+          "lith_strike_deg": 0.0,
+          "lith_kappa": 0.0,
+          "lith_plunge_y": 0.0,
+          "lith_trans_w": 10.0,
+          "lith_x0_m": 2500.0,
+          "lith2_z_offset": -200.0,
+          "lith2_thick": 40.0,
+          "lith2_K_ratio": 1.0,
+          "range_width_m": 10000.0,
+          "range_east_w": 80.0,
+          "range_asym": 0.6,
+          "inflow_p_fan": [
+            3.0,
+            3.0
+          ],
+          "range_east_dstrike_deg": 0.0,
+          "sy_hw": 0.0,
+          "inflow_front_strike_deg": 0.0,
+          "mfd_p_chan": 12.0,
+          "A_trans": 50000.0,
+          "omega_crit": 0.0,
+          "lith_log_blend": 1,
+          "cliff_diff_enable": 1,
+          "S_cliff": 1.55,
+          "cliff_D_gamma": 0.25,
+          "joint_amp": 0.0,
+          "joint_angle_deg": 0.0,
+          "joint_lambda_m": 220.0,
+          "joint_seed": 101,
+          "micro_rough_m": 0.0,
+          "inflow_L_inf_m": 0.0,
+          "range_convex_shoulder": 0
+        }
+      },
+      {
+        "trial_index": 8,
+        "arm_id": "FS-DT",
+        "arm_role": "DT_SENSITIVITY",
+        "seed_id": "s_1",
+        "lith_order": "HARD_OVER_SOFT",
+        "dt_yr": 250.0,
+        "n_steps": 3000,
+        "pcg_iter_cap": 2880000,
+        "pcg_warn_half_cap": 1440000,
+        "diff_keys_vs_FS_P1": [
+          "n_steps"
+        ],
+        "U_mean_m_yr": 0.00046666666666666666,
+        "U_tilt_grad_m_yr_per_km": 5.6e-05,
+        "solver_calls": 1,
+        "purpose": "Paired 2x timestep refinement check (dt = 250 yr, n_steps = 3000) verifying < 10% macroscopic invariance on all stratigraphic/tilt observables and dEr_step << lith_trans_w.",
+        "sim_config": {
+          "nx": 200,
+          "ny": 200,
+          "dx": 25.0,
+          "dy": 25.0,
+          "n_steps": 3000,
+          "duration_yr": 750000.0,
+          "outlet_mask": 15,
+          "bc_mode": 0,
+          "routing_mode": 2,
+          "mfd_p": 2.0,
+          "z0": 0.0,
+          "sx": 0.0,
+          "sy": 0.0,
+          "H0": 0.0,
+          "noise_rms": 0.0,
+          "runoff_r": 1.0,
+          "K_r": 1.2e-05,
+          "K_s": 1.2e-05,
+          "m_exp": 0.5,
+          "V_settle": 1.0,
+          "H_star": 0.5,
+          "phi": 0.3,
+          "F_f": 0.2,
+          "A_crit": 0.0,
+          "space_gs_iters": 6,
+          "D_hill": 0.02,
+          "S_crit": 1.25,
+          "alpha_crit": 0.92,
+          "diff_2d_iso": 1,
+          "mech_id": 6,
+          "uniform_U": 0.0,
+          "facing": 1.0,
+          "W_tot": 350.0,
+          "x0_m": -2500.0,
+          "strike_deg": 0.0,
+          "kappa_f": 0.0,
+          "dip_deg": 80.0,
+          "hinge_w": 60.0,
+          "f_hw": 0.0,
+          "g_y": 0.0,
+          "c_y": 0.0,
+          "u_fw": 0.0,
+          "g_fw": 0.0,
+          "lambda_flex": 1000000000.0,
+          "a_roll": 0.0,
+          "L_roll": 200.0,
+          "a_grab": 0.0,
+          "w_grab": 100.0,
+          "n_inflows": 0,
+          "inflow_edge": [
+            0,
+            0
+          ],
+          "inflow_pos": [
+            0.0,
+            0.0
+          ],
+          "inflow_sigma": [
+            0.0,
+            0.0
+          ],
+          "inflow_A_ext": [
+            0.0,
+            0.0
+          ],
+          "inflow_beta_sed": [
+            0.0,
+            0.0
+          ],
+          "inflow_d_apex": [
+            0.0,
+            0.0
+          ],
+          "record_stride": 0,
+          "lith_mode": 1,
+          "lith_K_ratio": 0.2,
+          "lith_z_mid": 30.0,
+          "lith_thick": 340.0,
+          "lith_dip_deg": 0.0,
+          "lith_strike_deg": 0.0,
+          "lith_kappa": 0.0,
+          "lith_plunge_y": 0.0,
+          "lith_trans_w": 10.0,
+          "lith_x0_m": 2500.0,
+          "lith2_z_offset": -200.0,
+          "lith2_thick": 40.0,
+          "lith2_K_ratio": 1.0,
+          "range_width_m": 10000.0,
+          "range_east_w": 80.0,
+          "range_asym": 0.6,
+          "inflow_p_fan": [
+            3.0,
+            3.0
+          ],
+          "range_east_dstrike_deg": 0.0,
+          "sy_hw": 0.0,
+          "inflow_front_strike_deg": 0.0,
+          "mfd_p_chan": 12.0,
+          "A_trans": 50000.0,
+          "omega_crit": 0.0,
+          "lith_log_blend": 1,
+          "cliff_diff_enable": 1,
+          "S_cliff": 1.55,
+          "cliff_D_gamma": 0.25,
+          "joint_amp": 0.0,
+          "joint_angle_deg": 0.0,
+          "joint_lambda_m": 220.0,
+          "joint_seed": 101,
+          "micro_rough_m": 0.0,
+          "inflow_L_inf_m": 0.0,
+          "range_convex_shoulder": 0
+        }
+      }
+    ],
+    "gate_thresholds": {
+      "G1": {
+        "diag_ok": 1,
+        "finite_pct": 100.0,
+        "max_abs_perimeter_ring_err_m": 0.0,
+        "rel_closure_err_max": 1e-11,
+        "pcg_substeps_strict_lt_cap": true,
+        "pcg_warn_frac": 0.5,
+        "interior_4nb_gt_Sc_eff_frac_max": 0.001,
+        "interior_4nb_gt_Sc_eff_cells_max": 39,
+        "max_H_final_lt_m": 25.0
+      },
+      "G2": {
+        "primary_relief_max_min_min_m": 200.0,
+        "primary_hard_exposed_frac_range": [
+          0.15,
+          0.85
+        ],
+        "primary_soft_exposed_frac_range": [
+          0.15,
+          0.85
+        ],
+        "nc2_relief_strictly_lt_initial": true,
+        "nc2_relief_max_min_max_m": 5.0,
+        "nc2_mean_rock_eroded_max_m": 1.0
+      },
+      "G3": {
+        "primary_R_slope_xband_min": 1.25,
+        "nc1_R_slope_xband_max": 1.1,
+        "nc1_ideal_symmetric_reference_band": [
+          0.9,
+          1.1
+        ],
+        "primary_minus_nc1_R_slope_xband_min": 0.2
+      },
+      "G4": {
+        "primary_min_qualifying_trunks": 1,
+        "primary_R_ksn_contact_min": 1.5,
+        "primary_median_knick_offset_max_m": 150.0,
+        "nc1_R_ksn_contact_range": [
+          0.85,
+          1.15
+        ],
+        "lip_window_m": [
+          0.0,
+          150.0
+        ],
+        "off_apron_soft_window_m": [
+          -450.0,
+          -150.0
+        ],
+        "companion_offlip_window_m": [
+          100.0,
+          350.0
+        ]
+      },
+      "G5": {
+        "primary_mu_tilt_min": 0.2,
+        "primary_f_exit_W_min": 0.35,
+        "nc3_abs_mu_tilt_max": 0.1,
+        "nc3_f_exit_W_range": [
+          0.18,
+          0.32
+        ]
+      },
+      "G6": {
+        "primary_ridge_minus_channel_hard_frac_min": 0.25,
+        "primary_HI_minus_NC1_HI_min": 0.05,
+        "nc4_ridge_minus_channel_hard_frac_max": -0.25,
+        "nc4_R_ksn_up_dn_max_if_crossings_ge_1": 0.8,
+        "nc4_hard_frac_ch_minus_p1_min_if_crossings_eq_0": 0.3,
+        "nc4_ksn_lower_over_p1_soft_min_if_crossings_eq_0": 1.5
+      },
+      "G7": {
+        "primary_E_grid_iso_max": 1.5,
+        "primary_flute_4_8_excess_max": 2.0,
+        "primary_Dd_range_km_per_km2": [
+          0.8,
+          3.5
+        ],
+        "primary_hack_h_range": [
+          0.45,
+          0.65
+        ],
+        "multiseed_CV_max_frac": 0.1,
+        "multiseed_CV_observables": [
+          "relief_max_min_m",
+          "Dd_km_per_km2",
+          "hypsometric_integral",
+          "hard_soft_slope_ratio_xband",
+          "ksn_contact_step_ratio"
+        ],
+        "FS_DT_max_rel_drift_frac": 0.1,
+        "FS_DT_drift_observables": [
+          "relief_max_min_m",
+          "Dd_km_per_km2",
+          "hypsometric_integral",
+          "hard_soft_slope_ratio_xband",
+          "ksn_contact_step_ratio",
+          "trunk_flow_cos_downtilt"
+        ],
+        "nc_E_grid_iso_max": 1.5,
+        "nc_flute_4_8_excess_max": 2.0
+      }
+    },
+    "mece_verdict_branches": {
+      "ABORT_NUMERICAL_INVALIDITY": {
+        "scientific_verdict": "ABORTED_INVALID",
+        "condition": "not G1",
+        "next_action": "Hard-abort scientific claims; audit solver stiffness/BC/conservation or S_c_face exceedance offline before re-preregistering."
+      },
+      "FALSIFIED_NEGATIVE_CONTROL_CONTAMINATION": {
+        "scientific_verdict": "FALSIFIED",
+        "condition": "G1 and (not all_NC_subgates_pass)",
+        "next_action": "Reject primary claims; isolate exact leaking artifact in NC-1 (eta_c_virt / x-band null), NC-2 (spurious relief), NC-3 (directional bias), NC-4 (polarity), or NC hygiene before any rerun."
+      },
+      "FALSIFIED_PRIMARY_STRATA_UNDERDISSECTED_OR_WEAK_SIGNAL": {
+        "scientific_verdict": "FALSIFIED",
+        "condition": "G1 and all_NC_subgates_pass and (not all_G2_to_G6_primary_pass)",
+        "next_action": "Bounded single-axis offline pivot on unmodified E0_LOCKED (unbreached -> FIX-A T=1.0 Myr, K_base=1.0e-5, W_tot=400 m or 110 m caprock; over-stripped -> h_cap=170 m or K_base=1.0e-5; weak tilt -> range_asym=0.75); trigger PERM_4 (n=1.5) ONLY if n=1 linear steepness ceiling blocks G3/G4 after Tier-1."
+      },
+      "FALSIFIED_REPRODUCIBILITY_OR_HYGIENE_ONLY": {
+        "scientific_verdict": "FALSIFIED",
+        "condition": "G1 and all_NC_subgates_pass and all_G2_to_G6_primary_pass and (not G7_primary_pass)",
+        "next_action": "Targeted single-axis offline fix (fluting/Dd -> D_hill=0.030; 3-seed CV -> 5-seed ensemble or 250x250 grid; FS-DT >=10% drift -> dt=250/125 yr on E0_LOCKED, or conditional PERM_4 Strang+RK2-DAG if irreducible Lie-Trotter/DAG drift persists)."
+      },
+      "SUPPORTED_FLAT_STRATA_V1": {
+        "scientific_verdict": "SUPPORTED",
+        "condition": "G1 and all_NC_subgates_pass and all_G2_to_G6_primary_pass and G7_primary_pass",
+        "next_action": "Certify PROTOCOL_FLAT_STRATA_V1 on unmodified E0_LOCKED; optionally run Phase-2 offline ablations (FS-4L, NC-1b, FS-NOCLIFF) and request Owner PERM_1..PERM_3 for real flat-strata watershed #2 U3a Upper Twin Creek OH (USGS 03237280) / #1 U3b Noland Creek NC (USGS 03513500)."
+      }
+    },
+    "caps": {
+      "max_solver_calls": 8,
+      "retries": 0,
+      "per_call_wall_s": 3600.0,
+      "total_wall_s": 3600.0,
+      "results_storage_bytes": 52428800,
+      "png_bytes_each": 3670016
+    },
+    "claim_limits": [
+      "TARGET-INDEPENDENT SYNTHETIC FORWARD RUN FROM NEAR-FLAT LAYERED STRATA (PROTOCOL_FLAT_STRATA_V1) — NOT A REAL-SITE FIT OR HISTORICAL RECONSTRUCTION.",
+      "Zero Elder Creek DEM input, zero pointwise RMSE/F1 comparison, and zero rows appended to cp108_elder_creek_benchmark_trend.csv (all 41 Elder Creek trials untouched).",
+      "Unmodified E0_LOCKED (8196430a...) and space_lem.cpp (1239dfd5...); zero C++ edits, zero rebuilds, zero network calls.",
+      "Offline ATT-110-B/C evaluates flat-strata differential-erosion mechanics, negative controls NC-1..NC-4, 3-seed CV, and paired dt/2 invariance ONLY; real-world flat-strata field validation (#2 U3a Upper Twin Creek OH USGS 03237280) remains strictly gated behind Owner PERM_1..PERM_3.",
+      "Macroscopic and distribution-level convergence only (no ill-posed pointwise dt-Cauchy gates on stochastic flat-IC branching PDEs).",
+      "No formation-age, uplift-history, geological-history, causal-history, or site-specific historical-reconstruction claims."
+    ]
+  },
+  "upstream_pin_groups": {
+    "pinned_inputs": {
+      "obsH_npz": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_5_att105d2_elder_creek_intake_execution/results/att105d2_elder_creek_obsH_25m_frozen.npz",
+        "sha256": "955ff7d67ad5b6aeb0248ddb17b3e2b520f58060dc0bfe2260493a2899ca697f",
+        "bytes": 1196841
+      },
+      "intake_receipt": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_5_att105d2_elder_creek_intake_execution/results/att105d2_elder_creek_post_intake_receipt.json",
+        "sha256": "97b1fbca36447111aafe3075875ef2ccb8e996dfb0ec3d6ee9a326e527daf601",
+        "bytes": 30056
+      },
+      "nldi_basin": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_5_att105c_official_metadata_verification/raw_metadata/c1_04_nldi_usgs_11475560_basin.json",
+        "sha256": "c2b7c369aabba4619e74c2f153c178b612b97c2d6df8b04c6e4782169d5c8e28",
+        "bytes": 1169
+      },
+      "e0_dylib": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/preregistration_lock_v32_immutable/libspace_lem_1239dfd52731.dylib",
+        "sha256": "8196430af6a9e400be0701e5e119cc9280509eca50804c1389b255b4be1479a9",
+        "bytes": 120872
+      },
+      "e0_source_cpp": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/release_src/engine/space_lem.cpp",
+        "sha256": "1239dfd527313fe3018256ee0d8cae40e8108e6fbc9baed0bb5dab97bd87be01",
+        "bytes": 101718
+      },
+      "cp107_freeze_review": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_7_cp107_alt1_mass_wasting_vs_alt2_freeze_design/V97_CP107_ALT1_VS_ALT2_DESIGN_INDEPENDENT_REVIEW.md",
+        "sha256": "80153de3bc4f973d007b6ee8aa89dc65cd8655d27aada9105206b803b5dba9a3",
+        "bytes": 27852
+      },
+      "gage_rdb": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_5_att105c_official_metadata_verification/raw_metadata/c1_01_nwis_11475560_expanded.rdb",
+        "sha256": "878ffda2b5a117932e4cdeac5b7cab55900e710f5b5cb199e11796094a9d0e97",
+        "bytes": 3157
+      }
+    },
+    "att108ab_pins": {
+      "att108a_spec": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108_elder_creek_real_terrain/FROZEN_V98_CP108_SPEC.json",
+        "sha256": "b0251a7c1bc96fade654e98f56156c56bea1248c35dad69640d460038446fbbc",
+        "bytes": 18545
+      },
+      "att108a_design": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108_elder_creek_real_terrain/V98_CP108_DESIGN.md",
+        "sha256": "223acb53bede37349e4ef1b541296d8ee55f5fee23d7e0d3bfe1ebbe0d8159dc",
+        "bytes": 16005
+      },
+      "att108a_npz": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108_elder_creek_real_terrain/cp108_frozen_inputs.npz",
+        "sha256": "43ac56e92434c3b606d7dcee83ceedaba0d277b6cdcee22276aa9d588fcd0f7a",
+        "bytes": 1171467
+      },
+      "att108a_runner": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108_elder_creek_real_terrain/run_v98_cp108_elder_creek.py",
+        "sha256": "0e65e6bc99e373d5d7646749bcc47b190e63ceb7a566758818c82fb333d3a804",
+        "bytes": 69191
+      },
+      "att108a_tests": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108_elder_creek_real_terrain/test_v98_cp108_readiness.py",
+        "sha256": "ad5857d9ad89c2eb6f402bf85a8e780fc5fc0260d7676118380ff6827b9943a6",
+        "bytes": 16095
+      },
+      "att108a_manifest": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108_elder_creek_real_terrain/cp108_readiness_manifest.json",
+        "sha256": "6c5cdc81b6682ad32a3c15d0301ebd83334f58957f92a4545a2200785338371f",
+        "bytes": 6275
+      },
+      "att108a_readiness_review": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108_elder_creek_real_terrain/V98_CP108_INDEPENDENT_READINESS_REVIEW.md",
+        "sha256": "1539b6cec4582960134cd730912d9b4c262e22dcc62b05f09ac3e21242eae1ce",
+        "bytes": 17232
+      },
+      "att108b_outcome_audit": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108_elder_creek_real_terrain/V98_CP108_OUTCOME_INDEPENDENT_AUDIT.md",
+        "sha256": "e47d725e596f3be4d5d5e761f5922d9ff9b6f7928634e4e415d1e9dd87b3ebf4",
+        "bytes": 17373
+      },
+      "att108b_trend_csv": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108_elder_creek_real_terrain/results/cp108_elder_creek_trend.csv",
+        "sha256": "77fe6e512bc5833bbb51f47bbf9be728d3cff610795f84d800b312505d1feadc",
+        "bytes": 1679
+      },
+      "att108b_trend_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108_elder_creek_real_terrain/results/cp108_elder_creek_trend.png",
+        "sha256": "c206f4be2adf6acaabccd11f08fa36d8703b0a6ec2ba5027cf9465cdaf02269c",
+        "bytes": 84342
+      },
+      "att108b_run_summary": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108_elder_creek_real_terrain/results/cp108_run_summary.json",
+        "sha256": "e4f3920449aba6226d954c44f73be32a86296e815a7b2206b0ccbcdb0895d37e",
+        "bytes": 12149
+      },
+      "att108b_t01_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108_elder_creek_real_terrain/results/cp108_trial01_B0_IC_NEUTRAL_terminal.png",
+        "sha256": "5f8a9ad471bb92fee850d087340c2f6b511639ef2bc0a293d9d51243632a8bda",
+        "bytes": 678216
+      },
+      "att108b_t01_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108_elder_creek_real_terrain/results/cp108_trial01_B0_IC_NEUTRAL_terminal_eta.npz",
+        "sha256": "d5687bf4351b8ce18fce910c16e47a3054e8cdaf7bab65794d6f11775591ce16",
+        "bytes": 654861
+      },
+      "att108b_t02_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108_elder_creek_real_terrain/results/cp108_trial02_C1_Kr_1e-06_terminal.png",
+        "sha256": "949abba197dc298b604ef9f865db32c3651b560eee43cee621da9c00f6c35af1",
+        "bytes": 669501
+      },
+      "att108b_t02_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108_elder_creek_real_terrain/results/cp108_trial02_C1_Kr_1e-06_terminal_eta.npz",
+        "sha256": "ac6d68c14a4766e7693a6b446f36bfebc3ce29577a6c2902f38e3336c5af312c",
+        "bytes": 654556
+      },
+      "att108b_t03_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108_elder_creek_real_terrain/results/cp108_trial03_C2_Kr_3e-06_terminal.png",
+        "sha256": "ced28cb4f7bd523f7361703790e9d86560de29a373f9fb03d1e398683967e514",
+        "bytes": 701262
+      },
+      "att108b_t03_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108_elder_creek_real_terrain/results/cp108_trial03_C2_Kr_3e-06_terminal_eta.npz",
+        "sha256": "3832c9191f6774fc0e8241ce8f98a7a7acd5508cb0b6a9d4173a5d4d43a760a7",
+        "bytes": 654412
+      },
+      "att108b_t04_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108_elder_creek_real_terrain/results/cp108_trial04_C3_Kr_1e-05_terminal.png",
+        "sha256": "7002b8c757d78d835984c7d71e776f2b836dd4a439bc3b93a0332ddbef1b9606",
+        "bytes": 755546
+      },
+      "att108b_t04_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108_elder_creek_real_terrain/results/cp108_trial04_C3_Kr_1e-05_terminal_eta.npz",
+        "sha256": "c32548a2f4b9688fdd1bd25a76b2a015edda704f0bb0fcce20401cac93971abd",
+        "bytes": 654787
+      },
+      "att108b_t05_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108_elder_creek_real_terrain/results/cp108_trial05_C4_Kr_3e-05_terminal.png",
+        "sha256": "855212c5ea63dc7c3ce9c680d323e804471c70f496eb159a66a1302bde04f7c2",
+        "bytes": 841760
+      },
+      "att108b_t05_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108_elder_creek_real_terrain/results/cp108_trial05_C4_Kr_3e-05_terminal_eta.npz",
+        "sha256": "1a7b5fdfdae4b1bd6e8b1144e42cdc6e4151129f5af0fe45ad56eb2f75c24bd0",
+        "bytes": 655823
+      }
+    },
+    "att108cd_pins": {
+      "att108c_spec": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108c_elder_creek_outlet_boundary/FROZEN_V98C_CP108C_SPEC.json",
+        "sha256": "ab37268b8330e0a9043a1efea6b4cf8fa5527a18b2bc5bd9b458c2e380806c25",
+        "bytes": 37641
+      },
+      "att108c_design": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108c_elder_creek_outlet_boundary/V98C_CP108C_DESIGN.md",
+        "sha256": "6c04f39cf58e270cf77a6cd7a0516969226e1eef5b2b3823b5502a2f6d0d4f7a",
+        "bytes": 14757
+      },
+      "att108c_npz": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108c_elder_creek_outlet_boundary/cp108c_frozen_inputs.npz",
+        "sha256": "21c5d62d3e75ff203c51febddd474f490eb2fb0b88371686687d22d5608c3951",
+        "bytes": 655854
+      },
+      "att108c_runner": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108c_elder_creek_outlet_boundary/run_v98c_cp108c_outlet_boundary.py",
+        "sha256": "cd32d1448597e4423158d90fbebb67350aaf0726ec5a7eaebef70bc1c62762fe",
+        "bytes": 103345
+      },
+      "att108c_tests": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108c_elder_creek_outlet_boundary/test_v98c_cp108c_readiness.py",
+        "sha256": "a1e1bd7b65b3fbb09916282208ef7a6f8b9f1b800f2c04cc9931058cf6651963",
+        "bytes": 18092
+      },
+      "att108c_manifest": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108c_elder_creek_outlet_boundary/cp108c_readiness_manifest.json",
+        "sha256": "9ed9cbf3a7998277f2951450f2c18165b10db0708859a409d74b57b465d5ac2e",
+        "bytes": 14690
+      },
+      "att108c_readiness_review": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108c_elder_creek_outlet_boundary/V98C_CP108C_INDEPENDENT_READINESS_REVIEW.md",
+        "sha256": "86cf51b8d5f79a4d0b79b31d7fd6c62a5afaf2747d1701c13d1c9974b1d50a9e",
+        "bytes": 14291
+      },
+      "att108d_outcome_audit": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108c_elder_creek_outlet_boundary/V98C_CP108D_OUTCOME_INDEPENDENT_AUDIT.md",
+        "sha256": "a87ac6d5dd71299d63d86b64e080f3195111d1d1ef40c1c62b44c55d3850f426",
+        "bytes": 14761
+      },
+      "att108d_trend_csv": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108c_elder_creek_outlet_boundary/results/cp108_elder_creek_benchmark_trend.csv",
+        "sha256": "9615a2c50c0abc282e04745e77ce04340b20d4c73180e3a15bed9aa056a41596",
+        "bytes": 3105
+      },
+      "att108d_trend_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108c_elder_creek_outlet_boundary/results/cp108_elder_creek_benchmark_trend.png",
+        "sha256": "ff5c09fdf866e66d85fd687a742ebc301412b9004b45b7bcc6597ac8003d2115",
+        "bytes": 136321
+      },
+      "att108d_failures_csv": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108c_elder_creek_outlet_boundary/results/cp108c_failures.csv",
+        "sha256": "96b64095132f0486079d9d7d68f1dcb9311a6b1298f94597d7e5cf41901540f2",
+        "bytes": 65
+      },
+      "att108d_run_summary": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108c_elder_creek_outlet_boundary/results/cp108c_run_summary.json",
+        "sha256": "fd7f6d454f2d7c9d2461a26f6975042b5bc6a24fb7be84b2deae00c8af741f10",
+        "bytes": 28980
+      },
+      "att108d_t06_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108c_elder_creek_outlet_boundary/results/cp108c_trial06_D1_BC_Kr_1e-06_terminal.png",
+        "sha256": "d8d148ab10dc3a0969d0f8eca5835f219c6ddfdc0d2b16fda00b6a22cd8820d4",
+        "bytes": 687322
+      },
+      "att108d_t06_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108c_elder_creek_outlet_boundary/results/cp108c_trial06_D1_BC_Kr_1e-06_terminal_eta.npz",
+        "sha256": "1503754f2ab452dd8a1f72159b1fb0c15afc20da1327e9c9998d273c36265498",
+        "bytes": 654720
+      },
+      "att108d_t07_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108c_elder_creek_outlet_boundary/results/cp108c_trial07_D2_BC_Kr_3e-06_terminal.png",
+        "sha256": "fc21982ac23a76cea3b645981b9d3f57a6c1aa10898af25d73f1528c2082eabc",
+        "bytes": 714703
+      },
+      "att108d_t07_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108c_elder_creek_outlet_boundary/results/cp108c_trial07_D2_BC_Kr_3e-06_terminal_eta.npz",
+        "sha256": "d240438def1a9ba5d33bfd58aecc8deff7abad785fff657b3fe9d91e2c903b1f",
+        "bytes": 654622
+      },
+      "att108d_t08_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108c_elder_creek_outlet_boundary/results/cp108c_trial08_D3_BC_Kr_1e-05_terminal.png",
+        "sha256": "770421529fc53a9dda65d494e3e285d55683cd8e38311f14527dc65b40311bd9",
+        "bytes": 780666
+      },
+      "att108d_t08_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108c_elder_creek_outlet_boundary/results/cp108c_trial08_D3_BC_Kr_1e-05_terminal_eta.npz",
+        "sha256": "b2e2819dc7b12790a8d1f2cab1c4c47d713e939cb15c55ea94a5a5bec6325a51",
+        "bytes": 655614
+      },
+      "att108d_t09_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108c_elder_creek_outlet_boundary/results/cp108c_trial09_D4_BC_Kr_3e-05_terminal.png",
+        "sha256": "a1416198dda185abab342c547b04d4549a352ab553e122dbdb2cf10ba786d884",
+        "bytes": 865399
+      },
+      "att108d_t09_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108c_elder_creek_outlet_boundary/results/cp108c_trial09_D4_BC_Kr_3e-05_terminal_eta.npz",
+        "sha256": "322800964b7214bfbc839e7e3105450f7608abf2ff564f6aa39280cd713c53ac",
+        "bytes": 657290
+      }
+    },
+    "att108ef_pins": {
+      "att108e_spec": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108e_elder_creek_mfd_routing/FROZEN_V98E_CP108E_SPEC.json",
+        "sha256": "69fcef6feac8938135b38c63843838a8a504f6e845dd13354eda2cdbcf2eb150",
+        "bytes": 53936
+      },
+      "att108e_design": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108e_elder_creek_mfd_routing/V98E_CP108E_DESIGN.md",
+        "sha256": "86e3fcdd0c9a8ed17b57a71f75e9285f32761a5f91fe99264fd7fc6710300255",
+        "bytes": 17911
+      },
+      "att108e_runner": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108e_elder_creek_mfd_routing/run_v98e_cp108e_mfd_routing.py",
+        "sha256": "cee6815ba8b291698654ab94ba30cb71c623948ca3e21790098998757f65feae",
+        "bytes": 125555
+      },
+      "att108e_tests": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108e_elder_creek_mfd_routing/test_v98e_cp108e_readiness.py",
+        "sha256": "ecfc99d363ea4b9f3db553758d4f08336beba9ecf9a81dbfd2f34d94ace7b3a8",
+        "bytes": 23624
+      },
+      "att108e_manifest": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108e_elder_creek_mfd_routing/cp108e_readiness_manifest.json",
+        "sha256": "abd082b89b991530e0040dde2f1d9bfe60db3e9a4246df68978e456d9bfde35b",
+        "bytes": 18752
+      },
+      "att108e_readiness_review": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108e_elder_creek_mfd_routing/V98E_CP108E_INDEPENDENT_READINESS_REVIEW.md",
+        "sha256": "b3c3c607d0ab53f824d2419d77016df9f09edfb60e7ec4bcf0bbceb98b1e454c",
+        "bytes": 20982
+      },
+      "att108f_outcome_audit": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108e_elder_creek_mfd_routing/V98E_CP108F_OUTCOME_INDEPENDENT_AUDIT.md",
+        "sha256": "cb66e94fb54bcd446b1ac4b82bb551d38eebef74f776c3208881f9036a7b443f",
+        "bytes": 34723
+      },
+      "att108f_trend_csv": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108e_elder_creek_mfd_routing/results/cp108_elder_creek_benchmark_trend.csv",
+        "sha256": "f520b34c13fa868ef568fed333fed6b48d09b9fa6b55486bfb79c14d341a7d04",
+        "bytes": 4502
+      },
+      "att108f_trend_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108e_elder_creek_mfd_routing/results/cp108_elder_creek_benchmark_trend.png",
+        "sha256": "5665a186155e06422c2a01ff699311caa6e55506160c8444840901b0828829cb",
+        "bytes": 170223
+      },
+      "att108f_failures_csv": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108e_elder_creek_mfd_routing/results/cp108e_failures.csv",
+        "sha256": "96b64095132f0486079d9d7d68f1dcb9311a6b1298f94597d7e5cf41901540f2",
+        "bytes": 65
+      },
+      "att108f_run_summary": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108e_elder_creek_mfd_routing/results/cp108e_run_summary.json",
+        "sha256": "f285ead5bde011a915b6bc4e921e88235ef91413c0a9425107a2946e81120eba",
+        "bytes": 52550
+      },
+      "att108f_t10_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108e_elder_creek_mfd_routing/results/cp108e_trial10_E1_MFD_Kr_1e-06_terminal.png",
+        "sha256": "6ce757ff310063bd2cad52e727270fe9d4d7d9fbd53f5e6cfeab252764060ced",
+        "bytes": 749957
+      },
+      "att108f_t10_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108e_elder_creek_mfd_routing/results/cp108e_trial10_E1_MFD_Kr_1e-06_terminal_eta.npz",
+        "sha256": "944db6c77994cac631b668ac97ea2b0aae307df2ea7055c0614935716365656f",
+        "bytes": 654913
+      },
+      "att108f_t11_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108e_elder_creek_mfd_routing/results/cp108e_trial11_E2_MFD_Kr_3e-06_terminal.png",
+        "sha256": "647fff1fd76f3905e1ec661eb3443179a43e18afaa85dfe58db2b6eb99338fe7",
+        "bytes": 766366
+      },
+      "att108f_t11_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108e_elder_creek_mfd_routing/results/cp108e_trial11_E2_MFD_Kr_3e-06_terminal_eta.npz",
+        "sha256": "e2c23a0600dd9b947cf77ad78a510f6ffc6882c17d724560ffbdafeae7125f9d",
+        "bytes": 655162
+      },
+      "att108f_t12_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108e_elder_creek_mfd_routing/results/cp108e_trial12_E3_MFD_Kr_1e-05_terminal.png",
+        "sha256": "4f25093c326ce18620cbfb2a9a72fb9e694da9ea2b5f61a7e731c6788e4e6a58",
+        "bytes": 846258
+      },
+      "att108f_t12_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108e_elder_creek_mfd_routing/results/cp108e_trial12_E3_MFD_Kr_1e-05_terminal_eta.npz",
+        "sha256": "d13cd458627044b9f998f5371314b9b38fbaafc08f8933a18dc6c91fc1dc65e1",
+        "bytes": 655970
+      },
+      "att108f_t13_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108e_elder_creek_mfd_routing/results/cp108e_trial13_E4_MFD_Kr_3e-05_terminal.png",
+        "sha256": "6dd275990f81097db9416d6f63369a5a97080e13e9072ef46250f1a0004f3b27",
+        "bytes": 986246
+      },
+      "att108f_t13_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108e_elder_creek_mfd_routing/results/cp108e_trial13_E4_MFD_Kr_3e-05_terminal_eta.npz",
+        "sha256": "e313211b239d585dcce695d5eaf49733eef222e6a36a508c1a2987877651def5",
+        "bytes": 657362
+      }
+    },
+    "att108gh_pins": {
+      "att108g_spec": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108g_elder_creek_acrit_channel_init/FROZEN_V98G_CP108G_SPEC.json",
+        "sha256": "376560635bfddad83b2c0cced66481fae97adeb2b3c1d17e5aa755705aebec45",
+        "bytes": 105309
+      },
+      "att108g_design": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108g_elder_creek_acrit_channel_init/V98G_CP108G_DESIGN.md",
+        "sha256": "266974624fdd51e6cc131d1072a9d70a9a8e525b10639c86f1fc86d414b64723",
+        "bytes": 21911
+      },
+      "att108g_runner": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108g_elder_creek_acrit_channel_init/run_v98g_cp108g_acrit_channel_init.py",
+        "sha256": "4ec4bfdd417b4e3dc3f175f10281b1ab75f489e4fa2fe8fcf1baf60f14676a10",
+        "bytes": 162293
+      },
+      "att108g_tests": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108g_elder_creek_acrit_channel_init/test_v98g_cp108g_readiness.py",
+        "sha256": "c8ff16b45a0f43c84bf44be98afec73e5881ae7a6164b6ed23c1e1c2cb8b162d",
+        "bytes": 28477
+      },
+      "att108g_manifest": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108g_elder_creek_acrit_channel_init/cp108g_readiness_manifest.json",
+        "sha256": "b803349a686743c989d402aca87a25477910eca439b37ae8158e7bb079c19d96",
+        "bytes": 25120
+      },
+      "att108g_readiness_review": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108g_elder_creek_acrit_channel_init/V98G_CP108G_INDEPENDENT_READINESS_REVIEW.md",
+        "sha256": "bd2be86b1a49e6d59fe7fa0b2e27da0825a074955cd1f9a5e807e4ec71a66e19",
+        "bytes": 23779
+      },
+      "att108h_outcome_audit": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108g_elder_creek_acrit_channel_init/V98G_CP108H_OUTCOME_INDEPENDENT_AUDIT.md",
+        "sha256": "e1fe77ca7f11045b8d48855945a685b40cf23e112f820464b912e68c460933e4",
+        "bytes": 45585
+      },
+      "att108h_trend_csv": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108g_elder_creek_acrit_channel_init/results/cp108_elder_creek_benchmark_trend.csv",
+        "sha256": "f5ead2a5cd6891b4ef310c34832ba38985ac3a93b2052974a52367f6d93fa963",
+        "bytes": 5949
+      },
+      "att108h_trend_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108g_elder_creek_acrit_channel_init/results/cp108_elder_creek_benchmark_trend.png",
+        "sha256": "8b883b84f64c8ed75c0ff465b2eb7f45af29e44fe182f813a8e8c682b149900e",
+        "bytes": 199930
+      },
+      "att108h_failures_csv": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108g_elder_creek_acrit_channel_init/results/cp108g_failures.csv",
+        "sha256": "96b64095132f0486079d9d7d68f1dcb9311a6b1298f94597d7e5cf41901540f2",
+        "bytes": 65
+      },
+      "att108h_run_summary": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108g_elder_creek_acrit_channel_init/results/cp108g_run_summary.json",
+        "sha256": "8d3c557fd76f004d408effcb81cdad7cb2e9aee66fb4f65935bd89f9368760ca",
+        "bytes": 124568
+      },
+      "att108h_t14_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108g_elder_creek_acrit_channel_init/results/cp108g_trial14_F1_ACRIT_Kr_1e-06_terminal.png",
+        "sha256": "bb232fa669863efac0fbd5487e14e47988fd6b1fdc29e10f28dce687851a6b05",
+        "bytes": 769290
+      },
+      "att108h_t14_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108g_elder_creek_acrit_channel_init/results/cp108g_trial14_F1_ACRIT_Kr_1e-06_terminal_eta.npz",
+        "sha256": "860bce27ecb76b1030b8051099917b53565d739c2ccf42b5100744d938696ebf",
+        "bytes": 654858
+      },
+      "att108h_t15_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108g_elder_creek_acrit_channel_init/results/cp108g_trial15_F2_ACRIT_Kr_3e-06_terminal.png",
+        "sha256": "3d0b70f9e465cb80c0a37ad68e6e47384a5360954fddadba5bdd569451b8f4c3",
+        "bytes": 781899
+      },
+      "att108h_t15_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108g_elder_creek_acrit_channel_init/results/cp108g_trial15_F2_ACRIT_Kr_3e-06_terminal_eta.npz",
+        "sha256": "ad8f3eeddf23f0eb905a42923038ce3f4db3058548d89ac198c45d4d41b70996",
+        "bytes": 655067
+      },
+      "att108h_t16_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108g_elder_creek_acrit_channel_init/results/cp108g_trial16_F3_ACRIT_Kr_1e-05_terminal.png",
+        "sha256": "9aa64c26a7f4c7da69ed5408c1187f672916c3139abb8d0c9ab7dabfcefc5cd5",
+        "bytes": 831726
+      },
+      "att108h_t16_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108g_elder_creek_acrit_channel_init/results/cp108g_trial16_F3_ACRIT_Kr_1e-05_terminal_eta.npz",
+        "sha256": "63edc27134b70606dc1ac2420c5148b65466523eba7f5c4d81d46db31e64ad37",
+        "bytes": 655273
+      },
+      "att108h_t17_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108g_elder_creek_acrit_channel_init/results/cp108g_trial17_F4_ACRIT_Kr_3e-05_terminal.png",
+        "sha256": "89baaa1693248b1e2c3356e0f8cdd30c8edcf2e904a2b5af971fb2d5be89096a",
+        "bytes": 921480
+      },
+      "att108h_t17_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108g_elder_creek_acrit_channel_init/results/cp108g_trial17_F4_ACRIT_Kr_3e-05_terminal_eta.npz",
+        "sha256": "52a0a5b8337174ca6c9567e84b5f0c59dd475bd318dc207a666ddb9d42bafce9",
+        "bytes": 656034
+      }
+    },
+    "att108ij_pins": {
+      "att108i_spec": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108i_elder_creek_dhill_diffusivity/FROZEN_V98I_CP108I_SPEC.json",
+        "sha256": "df9fe549a4bfa15c13b4c906f85ee4b6aed887ea3be3e1abd88f6228697ca6a9",
+        "bytes": 225422
+      },
+      "att108i_design": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108i_elder_creek_dhill_diffusivity/V98I_CP108I_DESIGN.md",
+        "sha256": "6101feeaf0a0756e58e099ede46f9f8494d11504d0134bd399b91d5c9398fff6",
+        "bytes": 22512
+      },
+      "att108i_runner": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108i_elder_creek_dhill_diffusivity/run_v98i_cp108i_dhill_diffusivity.py",
+        "sha256": "fd5a7b67e30c71f58d097a786441ce44b61e041bc785b5c0daaa010b366e4e16",
+        "bytes": 199055
+      },
+      "att108i_tests": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108i_elder_creek_dhill_diffusivity/test_v98i_cp108i_readiness.py",
+        "sha256": "06a16ef55a21286bf551a292ea699822ab19bae6fa174db04256d020c3b947a4",
+        "bytes": 30646
+      },
+      "att108i_manifest": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108i_elder_creek_dhill_diffusivity/cp108i_readiness_manifest.json",
+        "sha256": "48548ebedc76786b73a649c9dde75272d9a05ddd6293b796fa63d269ed86f14a",
+        "bytes": 31222
+      },
+      "att108i_readiness_review": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108i_elder_creek_dhill_diffusivity/V98I_CP108I_INDEPENDENT_READINESS_REVIEW.md",
+        "sha256": "fce332c709c58eee15f4228b39f3eabd1b9335dc3152d0762e92a1e8a1cb6fde",
+        "bytes": 23248
+      },
+      "att108j_outcome_audit": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108i_elder_creek_dhill_diffusivity/V98I_CP108J_OUTCOME_INDEPENDENT_AUDIT.md",
+        "sha256": "30fe6e57d9e980c37a7375bc7bdbaa2c23014b071a1964d22808680f4d78f320",
+        "bytes": 33274
+      },
+      "att108j_trend_csv": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108i_elder_creek_dhill_diffusivity/results/cp108_elder_creek_benchmark_trend.csv",
+        "sha256": "fb3c920b21860b15783ec6b869f94f3bc55fbed752d450031a63a9947e7c1881",
+        "bytes": 7453
+      },
+      "att108j_trend_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108i_elder_creek_dhill_diffusivity/results/cp108_elder_creek_benchmark_trend.png",
+        "sha256": "5405fd49b53b3e8734a287c970c711cf2eb6966c0c2e1877b0fed1eadfa8ba04",
+        "bytes": 296722
+      },
+      "att108j_failures_csv": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108i_elder_creek_dhill_diffusivity/results/cp108i_failures.csv",
+        "sha256": "96b64095132f0486079d9d7d68f1dcb9311a6b1298f94597d7e5cf41901540f2",
+        "bytes": 65
+      },
+      "att108j_run_summary": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108i_elder_creek_dhill_diffusivity/results/cp108i_run_summary.json",
+        "sha256": "296ce3a1e9278d9d9c1df98b914eced5318a5bc484b6935245f7c1ed9dd08a05",
+        "bytes": 287885
+      },
+      "att108j_t18_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108i_elder_creek_dhill_diffusivity/results/cp108i_trial18_G1_DHILL_Kr_1e-06_terminal.png",
+        "sha256": "041aedabca8e2979e137dfe3614e9aa112eacd780bcc10935996fa43589fe3af",
+        "bytes": 780676
+      },
+      "att108j_t18_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108i_elder_creek_dhill_diffusivity/results/cp108i_trial18_G1_DHILL_Kr_1e-06_terminal_eta.npz",
+        "sha256": "f08046ead8d432f00420164a2ecb9eaeb6e4a55ad40b2319a376d914ce9f656e",
+        "bytes": 654769
+      },
+      "att108j_t19_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108i_elder_creek_dhill_diffusivity/results/cp108i_trial19_G2_DHILL_Kr_3e-06_terminal.png",
+        "sha256": "69ae5210951c77067ffdb08b2a8fdb431d6672fab107cc4e8e42f0cf2937c049",
+        "bytes": 792561
+      },
+      "att108j_t19_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108i_elder_creek_dhill_diffusivity/results/cp108i_trial19_G2_DHILL_Kr_3e-06_terminal_eta.npz",
+        "sha256": "0dc27041c3c5afbeb0443cac56017645629dfa119956e5c4ed1eb75cd837a689",
+        "bytes": 654804
+      },
+      "att108j_t20_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108i_elder_creek_dhill_diffusivity/results/cp108i_trial20_G3_DHILL_Kr_1e-05_terminal.png",
+        "sha256": "022903e8dba2d6a398fc8160c0abbecf6f2c705abe45b326b886d6c91a0b3f35",
+        "bytes": 833952
+      },
+      "att108j_t20_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108i_elder_creek_dhill_diffusivity/results/cp108i_trial20_G3_DHILL_Kr_1e-05_terminal_eta.npz",
+        "sha256": "38d062b8eebb13f3715d1884f74c009164a0b866bd2ca8f2260d182dd45315a3",
+        "bytes": 655645
+      },
+      "att108j_t21_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108i_elder_creek_dhill_diffusivity/results/cp108i_trial21_G4_DHILL_Kr_3e-05_terminal.png",
+        "sha256": "0e1e8289ef9b1d665f879ac78654ae1f5c66048972c7d7048871f22450177514",
+        "bytes": 939644
+      },
+      "att108j_t21_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108i_elder_creek_dhill_diffusivity/results/cp108i_trial21_G4_DHILL_Kr_3e-05_terminal_eta.npz",
+        "sha256": "656501b967f9e03327cee26875f0498359c5e673f25cd707d8f8aa966e4476c9",
+        "bytes": 656828
+      }
+    },
+    "att108kl_pins": {
+      "att108k_spec": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108k_elder_creek_dhill_mid/FROZEN_V98K_CP108K_SPEC.json",
+        "sha256": "b5367832a22fb9ee5ee31f336f6983bf31ecf7f3630d4628edf25c397e0ffaa9",
+        "bytes": 268904
+      },
+      "att108k_design": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108k_elder_creek_dhill_mid/V98K_CP108K_DESIGN.md",
+        "sha256": "8fe5a5064858e1f36a404afbc47ca7a0fee7f08db28ed4290154d217b0e629b2",
+        "bytes": 21606
+      },
+      "att108k_runner": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108k_elder_creek_dhill_mid/run_v98k_cp108k_dhill_mid.py",
+        "sha256": "cfd2af3e82d5971b511da3d686dfcd650fe6a82485d731c9fd330126209eb925",
+        "bytes": 221171
+      },
+      "att108k_tests": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108k_elder_creek_dhill_mid/test_v98k_cp108k_readiness.py",
+        "sha256": "ab1b411f5078d23c79126c059309cbd3f68f2df0c2c434019896b5f3380beabb",
+        "bytes": 34031
+      },
+      "att108k_manifest": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108k_elder_creek_dhill_mid/cp108k_readiness_manifest.json",
+        "sha256": "f2be671bf6fbaa86e15dd5279f9369c53dfde54239f6a2d96272efdb494dfa4e",
+        "bytes": 37387
+      },
+      "att108k_readiness_review": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108k_elder_creek_dhill_mid/V98K_CP108K_INDEPENDENT_READINESS_REVIEW.md",
+        "sha256": "505203fb583111c116d9c0b7b784a10f631372ab449f230e78bc1a2c3fd34d1b",
+        "bytes": 22707
+      },
+      "att108l_outcome_audit": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108k_elder_creek_dhill_mid/V98K_CP108L_OUTCOME_INDEPENDENT_AUDIT.md",
+        "sha256": "c0768595096a328e0ff05247c8ceda2bfd53a937707fbdbf2953ab188dfb25e0",
+        "bytes": 42283
+      },
+      "att108l_trend_csv": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108k_elder_creek_dhill_mid/results/cp108_elder_creek_benchmark_trend.csv",
+        "sha256": "5886e0de87a5e1220fbfa149af4e554a2ec8ffe678da6ee2ff46f5a7d6d7c458",
+        "bytes": 8876
+      },
+      "att108l_trend_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108k_elder_creek_dhill_mid/results/cp108_elder_creek_benchmark_trend.png",
+        "sha256": "8140aae0135f12c507d44f34a7256dcb47c27090cb59bdb958930fca6f40b386",
+        "bytes": 331632
+      },
+      "att108l_failures_csv": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108k_elder_creek_dhill_mid/results/cp108k_failures.csv",
+        "sha256": "96b64095132f0486079d9d7d68f1dcb9311a6b1298f94597d7e5cf41901540f2",
+        "bytes": 65
+      },
+      "att108l_run_summary": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108k_elder_creek_dhill_mid/results/cp108k_run_summary.json",
+        "sha256": "e27d4447c4f739f02f25a9fe325d8df3a007c0f9b15474258dffb8bec13860b9",
+        "bytes": 344057
+      },
+      "att108l_t22_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108k_elder_creek_dhill_mid/results/cp108k_trial22_H1_DHILL_MID_Kr_1e-06_terminal.png",
+        "sha256": "e17b7fe0500f812090cea50a74562d74423add4c88a95676f58a41f712b73075",
+        "bytes": 781723
+      },
+      "att108l_t22_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108k_elder_creek_dhill_mid/results/cp108k_trial22_H1_DHILL_MID_Kr_1e-06_terminal_eta.npz",
+        "sha256": "34d22eeeef4c44bf03fe14a85d17118e7367c000ad7d943f02de3b9f8950bdd8",
+        "bytes": 654850
+      },
+      "att108l_t23_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108k_elder_creek_dhill_mid/results/cp108k_trial23_H2_DHILL_MID_Kr_3e-06_terminal.png",
+        "sha256": "862c40c41a2935ed854e28f7afe18fea3c4edafe46b81a8b5c842d7fcba95855",
+        "bytes": 797061
+      },
+      "att108l_t23_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108k_elder_creek_dhill_mid/results/cp108k_trial23_H2_DHILL_MID_Kr_3e-06_terminal_eta.npz",
+        "sha256": "072aa6c9b1da828142077e4ee2f39935d35b3f618312691a2c2404d2b255b549",
+        "bytes": 655116
+      },
+      "att108l_t24_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108k_elder_creek_dhill_mid/results/cp108k_trial24_H3_DHILL_MID_Kr_1e-05_terminal.png",
+        "sha256": "5ffd85a0d9e770265ed61a8e5cbeaf30ae718b4be0f5cb34df01011dcd5b8c4c",
+        "bytes": 853829
+      },
+      "att108l_t24_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108k_elder_creek_dhill_mid/results/cp108k_trial24_H3_DHILL_MID_Kr_1e-05_terminal_eta.npz",
+        "sha256": "542d6b487a9dd74553db90e13f1fc63ba6deeb0502bfb08d27b98c75dcb507e4",
+        "bytes": 655735
+      },
+      "att108l_t25_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108k_elder_creek_dhill_mid/results/cp108k_trial25_H4_DHILL_MID_Kr_3e-05_terminal.png",
+        "sha256": "f4e9dbc0841ec108a4ec27cbda1ac402ae6567daa20c84ee41cb8a95d6f13e0e",
+        "bytes": 982566
+      },
+      "att108l_t25_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108k_elder_creek_dhill_mid/results/cp108k_trial25_H4_DHILL_MID_Kr_3e-05_terminal_eta.npz",
+        "sha256": "42f01a0b9809cdd9d170491ea59ab9cc02277968955e29e8f3af17de78250982",
+        "bytes": 657113
+      }
+    },
+    "att108mn_pins": {
+      "att108m_spec": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108m_elder_creek_hybrid_imfd/FROZEN_V98M_CP108M_SPEC.json",
+        "sha256": "8f6df7b7852daf0126e95da4d6b5f3cce639af5b63f1e65b95f04a31eba38a93",
+        "bytes": 313693
+      },
+      "att108m_design": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108m_elder_creek_hybrid_imfd/V98M_CP108M_DESIGN.md",
+        "sha256": "7aaf37e8f80ad488a33ab404ed8ce10baf3044be4bd93ffaea838fd1cbfd51a8",
+        "bytes": 25106
+      },
+      "att108m_runner": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108m_elder_creek_hybrid_imfd/run_v98m_cp108m_hybrid_imfd.py",
+        "sha256": "efc3bafbfbe562b4d8861fa42f746a55cd4e6baae1ed4ff0d7db205d55fdac4f",
+        "bytes": 244489
+      },
+      "att108m_tests": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108m_elder_creek_hybrid_imfd/test_v98m_cp108m_readiness.py",
+        "sha256": "82e5fd0643d4d6cda1e6762c4f6d2414e751ded8af0f6c24b55e452ddc3ad13b",
+        "bytes": 39014
+      },
+      "att108m_manifest": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108m_elder_creek_hybrid_imfd/cp108m_readiness_manifest.json",
+        "sha256": "78551bc4a5d7f2b5eb207619709c3e27e12a21bac31fca401dc669246c6650cb",
+        "bytes": 43457
+      },
+      "att108m_readiness_review": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108m_elder_creek_hybrid_imfd/V98M_CP108M_INDEPENDENT_READINESS_REVIEW.md",
+        "sha256": "0192594d8fe78364562c57c311a4dcfb420868418adcdc61b24549a35d7c51b6",
+        "bytes": 19007
+      },
+      "att108n_outcome_audit": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108m_elder_creek_hybrid_imfd/V98M_CP108N_OUTCOME_INDEPENDENT_AUDIT.md",
+        "sha256": "a43c169b8f35a8be3fa6639925af9c0dfbebfb5972f05c6afe3b9fbb4a915757",
+        "bytes": 35596
+      },
+      "att108n_trend_csv": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108m_elder_creek_hybrid_imfd/results/cp108_elder_creek_benchmark_trend.csv",
+        "sha256": "b1a142ea2fc031b11564c0c2a3f5eab87085726a8229b0ce21ff537201e661b9",
+        "bytes": 10299
+      },
+      "att108n_trend_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108m_elder_creek_hybrid_imfd/results/cp108_elder_creek_benchmark_trend.png",
+        "sha256": "0e77e5299605880fc3e8462be9f3f406e06335300008c3316d9868ab2684c338",
+        "bytes": 381865
+      },
+      "att108n_failures_csv": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108m_elder_creek_hybrid_imfd/results/cp108m_failures.csv",
+        "sha256": "96b64095132f0486079d9d7d68f1dcb9311a6b1298f94597d7e5cf41901540f2",
+        "bytes": 65
+      },
+      "att108n_run_summary": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108m_elder_creek_hybrid_imfd/results/cp108m_run_summary.json",
+        "sha256": "b5dfb8409f576f5b9998478142f2da600871d8c061b2dd5e3302ce68b66186d3",
+        "bytes": 399695
+      },
+      "att108n_t26_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108m_elder_creek_hybrid_imfd/results/cp108m_trial26_I1_HYBRID_Kr_1e-06_terminal.png",
+        "sha256": "954bd83bd5225c72d6737ff8fc70f815f0748f4d3bdef76af1fe1c543de8dc75",
+        "bytes": 783506
+      },
+      "att108n_t26_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108m_elder_creek_hybrid_imfd/results/cp108m_trial26_I1_HYBRID_Kr_1e-06_terminal_eta.npz",
+        "sha256": "fab2cc9d32bc158c472b0dba28b9addd8c4936206d931e675b92cc4126e8882d",
+        "bytes": 654957
+      },
+      "att108n_t27_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108m_elder_creek_hybrid_imfd/results/cp108m_trial27_I2_HYBRID_Kr_3e-06_terminal.png",
+        "sha256": "d9ea8bd46c80bd76d41f89114ff52b05697a38dd360e9ffa5071b5d19cdde32d",
+        "bytes": 805802
+      },
+      "att108n_t27_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108m_elder_creek_hybrid_imfd/results/cp108m_trial27_I2_HYBRID_Kr_3e-06_terminal_eta.npz",
+        "sha256": "da4d879ca76a57084388cf3c0a3517a783407029b9ff1c0bab8dda3f0afaaf8c",
+        "bytes": 655098
+      },
+      "att108n_t28_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108m_elder_creek_hybrid_imfd/results/cp108m_trial28_I3_HYBRID_Kr_1e-05_terminal.png",
+        "sha256": "545dc5ac04a12bec60240916b0cfc218d19cd7e20e9a74f4b0e63a6f9243172a",
+        "bytes": 896544
+      },
+      "att108n_t28_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108m_elder_creek_hybrid_imfd/results/cp108m_trial28_I3_HYBRID_Kr_1e-05_terminal_eta.npz",
+        "sha256": "19cdcd1ffa7df27d31188709f5b71bf54d9d61c13c9739867814cf5f5f35e14b",
+        "bytes": 655948
+      },
+      "att108n_t29_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108m_elder_creek_hybrid_imfd/results/cp108m_trial29_I4_HYBRID_Kr_3e-05_terminal.png",
+        "sha256": "105a350a269f04e60c25339116a0f7aaf3840c49ba2b5d9534a92f44a1262492",
+        "bytes": 1029871
+      },
+      "att108n_t29_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_8_cp108m_elder_creek_hybrid_imfd/results/cp108m_trial29_I4_HYBRID_Kr_3e-05_terminal_eta.npz",
+        "sha256": "408aa9a88918457019905cd88a274bb3d07c58abb5e9e656f837787f15745ca5",
+        "bytes": 657336
+      }
+    },
+    "cp109a_pins": {
+      "cp109a_proposal": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109a_mechanism_and_transfer_design/V99A_CP109A_PROPOSAL.md",
+        "sha256": "e2feec1f4abba4ff733b7c4c16522c22f1a2f0c40716787a1efe6a03aceec554",
+        "bytes": 35165
+      },
+      "cp109a_spec": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109a_mechanism_and_transfer_design/FROZEN_V99A_CP109A_DESIGN_SPEC.json",
+        "sha256": "697307393814906c412384f6b7cac254d0a416f5a4ea54a479f3e9a333d712ad",
+        "bytes": 61516
+      },
+      "cp109a_review": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109a_mechanism_and_transfer_design/V99A_CP109A_INDEPENDENT_SCIENTIFIC_REVIEW.md",
+        "sha256": "2ed8e51ef1e760e5f43212e904712e1990ec40d67b6815be530ff6f47f9347e8",
+        "bytes": 28603
+      },
+      "cp109a_r01_forensics": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109a_mechanism_and_transfer_design/research/01_forensics_east_west_fluting_and_engine.md",
+        "sha256": "afb0c4fe9aa2eb3b373118073596ace3f4efbd8670ed220afcce97fd6b3baac7",
+        "bytes": 51481
+      },
+      "cp109a_r02_literature": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109a_mechanism_and_transfer_design/research/02_literature_and_opensource_lem_survey.md",
+        "sha256": "0247ffe1e356d90f6d515b2350b56dfe400d3891a367723ea80a88a7443e2598",
+        "bytes": 61728
+      },
+      "cp109a_r03_transfer": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109a_mechanism_and_transfer_design/research/03_untouched_catchment_transfer_plan.md",
+        "sha256": "7d1abffc4164f2700c8b8892cfa5de4274a529e16ea6aa9162289fc9fd692b6c",
+        "bytes": 49415
+      }
+    },
+    "cp109b_r1_pins": {
+      "cp109b_r1_spec": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109b_elder_creek_omega_dhill/FROZEN_V99B_CP109B_SPEC.json",
+        "sha256": "8c4e39ebf46d7f84dd969a27429c53cc90d25e81fcc9bed78d26642c9eec83e2",
+        "bytes": 358116
+      },
+      "cp109b_r1_design": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109b_elder_creek_omega_dhill/V99B_CP109B_DESIGN.md",
+        "sha256": "46166ecb775f040f472bf3091365295c61fbdf8febe8821c9cf2f963d7708eb2",
+        "bytes": 25578
+      },
+      "cp109b_r1_runner": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109b_elder_creek_omega_dhill/run_v99b_cp109b_omega_dhill.py",
+        "sha256": "a15edcadd0c0d238735ee906b2c272e4dea3b7caf4ca8b218fcca854063a0ac7",
+        "bytes": 273235
+      },
+      "cp109b_r1_tests": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109b_elder_creek_omega_dhill/test_v99b_cp109b_readiness.py",
+        "sha256": "d64b2ca8b122a39fd830c2b5f6eec9d91c7d6dcdcbee38f9348dac8c5c326fe6",
+        "bytes": 49182
+      },
+      "cp109b_r1_manifest": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109b_elder_creek_omega_dhill/cp109b_readiness_manifest.json",
+        "sha256": "04f35dd5e2f2df14b457f35a94fffca0fd907833e88811d3de606cfd09a7b469",
+        "bytes": 50930
+      },
+      "cp109b_r1_readiness_review": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109b_elder_creek_omega_dhill/V99B_CP109B_INDEPENDENT_READINESS_REVIEW.md",
+        "sha256": "05afec2c4ac699b9ea0510b0a7b32251c46237c3410184a4724933bc5ae3fd52",
+        "bytes": 25053
+      }
+    },
+    "cp109bc_pins": {
+      "att109b_spec": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109b_r2_elder_creek_omega_dhill/FROZEN_V99B_CP109B_SPEC.json",
+        "sha256": "f8c3eaea0b74019ae9a51b4ac79efff45c55abee096aa4ec2c2b31da9ed5aff6",
+        "bytes": 359973
+      },
+      "att109b_design": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109b_r2_elder_creek_omega_dhill/V99B_CP109B_DESIGN.md",
+        "sha256": "3dce654894270c770f02530aad7c30d65136e4e06b959f944f5fcb952122a520",
+        "bytes": 26105
+      },
+      "att109b_runner": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109b_r2_elder_creek_omega_dhill/run_v99b_cp109b_omega_dhill.py",
+        "sha256": "1bf963770afd01d3e44a783605f2c642e325f3a4a74e5cb5e31f4dc85e4db4f5",
+        "bytes": 273915
+      },
+      "att109b_tests": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109b_r2_elder_creek_omega_dhill/test_v99b_cp109b_readiness.py",
+        "sha256": "38aa82f923928fe900c72874153ce9a9023cce68ef5c14e94a3e72dab9496e62",
+        "bytes": 55856
+      },
+      "att109b_manifest": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109b_r2_elder_creek_omega_dhill/cp109b_readiness_manifest.json",
+        "sha256": "14e46ff4850e28e615de7c131323b3643311f3c46f7026811e86b177304ae757",
+        "bytes": 51534
+      },
+      "att109b_readiness_review": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109b_r2_elder_creek_omega_dhill/V99B_CP109B_INDEPENDENT_READINESS_REVIEW.md",
+        "sha256": "076ad8ede611bbc063e1985ae69cb15b4e95f6831115d31e673ffa9728d4b224",
+        "bytes": 21425
+      },
+      "att109c_outcome_audit": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109b_r2_elder_creek_omega_dhill/V99B_CP109C_OUTCOME_INDEPENDENT_AUDIT.md",
+        "sha256": "e490bfe90211b3891af12deaeaa0775eb1aef181c7eabcf4c8ed782f5d74cc15",
+        "bytes": 47270
+      },
+      "att109c_trend_csv": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109b_r2_elder_creek_omega_dhill/results/cp108_elder_creek_benchmark_trend.csv",
+        "sha256": "b1106d16bbe54167c7c1f4464af076f568acd3a9e08526867fec2c0299702499",
+        "bytes": 11738
+      },
+      "att109c_trend_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109b_r2_elder_creek_omega_dhill/results/cp108_elder_creek_benchmark_trend.png",
+        "sha256": "8d3d8e9a45828b44bc1fadab733df8e849556b26d5aca96a7d1bd729421af89c",
+        "bytes": 415363
+      },
+      "att109c_failures_csv": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109b_r2_elder_creek_omega_dhill/results/cp109b_failures.csv",
+        "sha256": "96b64095132f0486079d9d7d68f1dcb9311a6b1298f94597d7e5cf41901540f2",
+        "bytes": 65
+      },
+      "att109c_run_summary": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109b_r2_elder_creek_omega_dhill/results/cp109b_run_summary.json",
+        "sha256": "d6169df86956025f09d21286cd5fc1a780e89edfc0b0630976e0c35cd7cdecc8",
+        "bytes": 456797
+      },
+      "att109c_t30_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109b_r2_elder_creek_omega_dhill/results/cp109b_trial30_J1_OMEGA30_DHILL025_Kr_1e-06_terminal.png",
+        "sha256": "8f970f2494e09b5a4974e96569287e8f8ed961fd9d9759799e7031497cfd5766",
+        "bytes": 854164
+      },
+      "att109c_t30_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109b_r2_elder_creek_omega_dhill/results/cp109b_trial30_J1_OMEGA30_DHILL025_Kr_1e-06_terminal_eta.npz",
+        "sha256": "832f281b7c16a71fb15b2ad2ce69df512329a37c0f70bdcdece5322a83960cba",
+        "bytes": 654858
+      },
+      "att109c_t31_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109b_r2_elder_creek_omega_dhill/results/cp109b_trial31_J2_OMEGA30_DHILL025_Kr_3e-06_terminal.png",
+        "sha256": "146d5466eee48c07fd5adf06bec7c14ecfd65d262006804eb5f77eae8af7112d",
+        "bytes": 864070
+      },
+      "att109c_t31_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109b_r2_elder_creek_omega_dhill/results/cp109b_trial31_J2_OMEGA30_DHILL025_Kr_3e-06_terminal_eta.npz",
+        "sha256": "3af483a3dd92fcb3ef3ee914e5aa9d199be8c984681337d58470bc9bd389a124",
+        "bytes": 654833
+      },
+      "att109c_t32_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109b_r2_elder_creek_omega_dhill/results/cp109b_trial32_J3_OMEGA30_DHILL025_Kr_1e-05_terminal.png",
+        "sha256": "10af6935f0e489fd6e0b601816c3c00a8e691e681f33cb4dc8dff26423068944",
+        "bytes": 896355
+      },
+      "att109c_t32_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109b_r2_elder_creek_omega_dhill/results/cp109b_trial32_J3_OMEGA30_DHILL025_Kr_1e-05_terminal_eta.npz",
+        "sha256": "c8906e049cd4b6c61b0acf3ab72d8103981bc50787ea67de4a5b17125054b4d3",
+        "bytes": 655418
+      },
+      "att109c_t33_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109b_r2_elder_creek_omega_dhill/results/cp109b_trial33_J4_OMEGA30_DHILL025_Kr_3e-05_terminal.png",
+        "sha256": "5b11253589bb1db77b0c8a529edce8960167467be4c1617daaca3630cfc58ea7",
+        "bytes": 996159
+      },
+      "att109c_t33_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109b_r2_elder_creek_omega_dhill/results/cp109b_trial33_J4_OMEGA30_DHILL025_Kr_3e-05_terminal_eta.npz",
+        "sha256": "b014a42f28a724b1ccaf8d4c667ca88c8dc6f9282d3090038a3ed2e730e6a8c2",
+        "bytes": 656010
+      }
+    },
+    "cp109de_pins": {
+      "att109d_spec": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109d_elder_creek_uplift_omega_dhill/FROZEN_V99D_CP109D_SPEC.json",
+        "sha256": "c12001e346287abece5fafc7ffb02e44566d0c60f6a7b89b27fc3ad378ae6769",
+        "bytes": 461873
+      },
+      "att109d_design": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109d_elder_creek_uplift_omega_dhill/V99D_CP109D_DESIGN.md",
+        "sha256": "a6a9cb10bb79f694efb08c2527c55e21358e9f824f2361c071a3ad7535291334",
+        "bytes": 24577
+      },
+      "att109d_runner": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109d_elder_creek_uplift_omega_dhill/run_v99d_cp109d_uplift_omega_dhill.py",
+        "sha256": "9314f9548a8d7f59af4517e7e7c875fe23871b1c26adfc6ed557ed65a1822bc6",
+        "bytes": 299958
+      },
+      "att109d_tests": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109d_elder_creek_uplift_omega_dhill/test_v99d_cp109d_readiness.py",
+        "sha256": "b707578228c11ec4e1353bb5987f8e9268b83e0602e2d8b29d11bf2ca5521360",
+        "bytes": 56971
+      },
+      "att109d_manifest": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109d_elder_creek_uplift_omega_dhill/cp109d_readiness_manifest.json",
+        "sha256": "d16d55b3fac0704a0a8cdfc2ac806c285d98bbadca396d9c9ed55e94601bd953",
+        "bytes": 60128
+      },
+      "att109d_readiness_review": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109d_elder_creek_uplift_omega_dhill/V99D_CP109D_INDEPENDENT_READINESS_REVIEW.md",
+        "sha256": "42ede2ae040ef71e56d05a6f1e8543fd32ac399d4a731b9ffe4f0496d91ccb87",
+        "bytes": 23154
+      },
+      "att109e_outcome_audit": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109d_elder_creek_uplift_omega_dhill/V99D_CP109E_OUTCOME_INDEPENDENT_AUDIT.md",
+        "sha256": "ec4503d04023c12fd66aecda9c54340faaefb26c55ccc0542a66be3058b5265f",
+        "bytes": 47179
+      },
+      "att109e_trend_csv": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109d_elder_creek_uplift_omega_dhill/results/cp108_elder_creek_benchmark_trend.csv",
+        "sha256": "267eded781bf89cd151dc3a725c89b0d52a3cfacea38882cd69794b445524c6d",
+        "bytes": 13193
+      },
+      "att109e_trend_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109d_elder_creek_uplift_omega_dhill/results/cp108_elder_creek_benchmark_trend.png",
+        "sha256": "30e36d7689ee3a8bdf75335704e9fab487915430b3cd0cac5469f503269a2802",
+        "bytes": 477680
+      },
+      "att109e_failures_csv": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109d_elder_creek_uplift_omega_dhill/results/cp109d_failures.csv",
+        "sha256": "96b64095132f0486079d9d7d68f1dcb9311a6b1298f94597d7e5cf41901540f2",
+        "bytes": 65
+      },
+      "att109e_run_summary": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109d_elder_creek_uplift_omega_dhill/results/cp109d_run_summary.json",
+        "sha256": "0b52a896fc292b0b4ce6c49f1ddca883b687ecb0dcdd05f90d7844a4ee6313e9",
+        "bytes": 565625
+      },
+      "att109e_t34_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109d_elder_creek_uplift_omega_dhill/results/cp109d_trial34_K1_U30_OMEGA30_DHILL025_Kr_1e-06_terminal.png",
+        "sha256": "21995f64124a92710b8d6584cd616b7f7751e8d96698a4720dc5255c0ae6cff3",
+        "bytes": 866394
+      },
+      "att109e_t34_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109d_elder_creek_uplift_omega_dhill/results/cp109d_trial34_K1_U30_OMEGA30_DHILL025_Kr_1e-06_terminal_eta.npz",
+        "sha256": "68e7aab6d32a1cd55b7b40b259b27be318049abb5fe2aeb7904e95541c921e1e",
+        "bytes": 654195
+      },
+      "att109e_t35_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109d_elder_creek_uplift_omega_dhill/results/cp109d_trial35_K2_U30_OMEGA30_DHILL025_Kr_3e-06_terminal.png",
+        "sha256": "7f2d4e49bb6252c021a5cce610dfab15ce615042b0d14d4c46f0df05cd1a3825",
+        "bytes": 876061
+      },
+      "att109e_t35_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109d_elder_creek_uplift_omega_dhill/results/cp109d_trial35_K2_U30_OMEGA30_DHILL025_Kr_3e-06_terminal_eta.npz",
+        "sha256": "7dfcae3f2dee93524ad8eca5e96c32cc61e28b21c6e87721f804c484827dbd46",
+        "bytes": 654248
+      },
+      "att109e_t36_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109d_elder_creek_uplift_omega_dhill/results/cp109d_trial36_K3_U30_OMEGA30_DHILL025_Kr_1e-05_terminal.png",
+        "sha256": "88bb783a972ae0cc04dd7a8904d5e2bc5f15d0adcc4b4836d0a4be50a7bd47b7",
+        "bytes": 910031
+      },
+      "att109e_t36_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109d_elder_creek_uplift_omega_dhill/results/cp109d_trial36_K3_U30_OMEGA30_DHILL025_Kr_1e-05_terminal_eta.npz",
+        "sha256": "dc17afd960e0e0e1c79fb64483e11bb76f9e2a3eae188215f3053173d65e5e59",
+        "bytes": 655033
+      },
+      "att109e_t37_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109d_elder_creek_uplift_omega_dhill/results/cp109d_trial37_K4_U30_OMEGA30_DHILL025_Kr_3e-05_terminal.png",
+        "sha256": "bcbaaefe44d497f017ec412067eee67fdc995544222aa2624122487921c2cbf8",
+        "bytes": 1014675
+      },
+      "att109e_t37_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109d_elder_creek_uplift_omega_dhill/results/cp109d_trial37_K4_U30_OMEGA30_DHILL025_Kr_3e-05_terminal_eta.npz",
+        "sha256": "98d6e8a28ba80b2b791c5deb73c773e238831522896e35892e5791196bba3576",
+        "bytes": 655697
+      }
+    },
+    "cp109fg_pins": {
+      "att109f_spec": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109f_elder_creek_dt_convergence/FROZEN_V99F_CP109F_SPEC.json",
+        "sha256": "0072e36bf9fc28b77f75757620e2c69f0c776e8bc74cc327ff2114668fb7b2d4",
+        "bytes": 505117
+      },
+      "att109f_design": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109f_elder_creek_dt_convergence/V99F_CP109F_DESIGN.md",
+        "sha256": "fd4a4d4723c2f6ac9397e3e387fb11ae5bbde972636e09526db202d3b376c44a",
+        "bytes": 23946
+      },
+      "att109f_runner": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109f_elder_creek_dt_convergence/run_v99f_cp109f_dt_convergence.py",
+        "sha256": "f1a66b11ffa121070858408e71bc762600ae9f16361efd72ab372ed2d240785b",
+        "bytes": 316243
+      },
+      "att109f_tests": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109f_elder_creek_dt_convergence/test_v99f_cp109f_readiness.py",
+        "sha256": "1e55e97938957b5a8e186ee668ad3d80c637e2462a32a4883fe3d4d7f29d9199",
+        "bytes": 56936
+      },
+      "att109f_manifest": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109f_elder_creek_dt_convergence/cp109f_readiness_manifest.json",
+        "sha256": "0a286939e4bb1fafa13f017d4e00bd8f76287d1e6bafca6a3236ae96180b5700",
+        "bytes": 65156
+      },
+      "att109f_readiness_review": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109f_elder_creek_dt_convergence/V99F_CP109F_INDEPENDENT_READINESS_REVIEW.md",
+        "sha256": "1eca7953f37ba1aa45371839e7c4707dee1b6e05743849a430109c0f07428f53",
+        "bytes": 18898
+      },
+      "att109g_outcome_audit": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109f_elder_creek_dt_convergence/V99F_CP109G_OUTCOME_INDEPENDENT_AUDIT.md",
+        "sha256": "7e18d1af0bef3c1caa77b8b403447415e84caf1ccd23e6540368cc7f5da08aef",
+        "bytes": 48697
+      },
+      "att109g_trend_csv": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109f_elder_creek_dt_convergence/results/cp108_elder_creek_benchmark_trend.csv",
+        "sha256": "c8d3ae5879ec4c090c49b31a8a920cf7d78cc60cd5fa921efc933bb11163fad3",
+        "bytes": 14600
+      },
+      "att109g_trend_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109f_elder_creek_dt_convergence/results/cp108_elder_creek_benchmark_trend.png",
+        "sha256": "80ad51f0319097094ce599da104b46137c1e31a04c54eabca9c58c8db3a66446",
+        "bytes": 522939
+      },
+      "att109g_failures_csv": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109f_elder_creek_dt_convergence/results/cp109f_failures.csv",
+        "sha256": "96b64095132f0486079d9d7d68f1dcb9311a6b1298f94597d7e5cf41901540f2",
+        "bytes": 65
+      },
+      "att109g_run_summary": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109f_elder_creek_dt_convergence/results/cp109f_run_summary.json",
+        "sha256": "c994bbbf63635e0e764b79006993a2b81d282736fd3f0c410e51fbe411b9beaa",
+        "bytes": 178622
+      },
+      "att109g_t38_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109f_elder_creek_dt_convergence/results/cp109f_trial38_L1_K4_DT250_N600_terminal.png",
+        "sha256": "8fcd09fb1c31804436fbf1fcae0c06678f3e50e5ffbf6d09cbb86daaf19660e6",
+        "bytes": 1018128
+      },
+      "att109g_t38_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109f_elder_creek_dt_convergence/results/cp109f_trial38_L1_K4_DT250_N600_terminal_eta.npz",
+        "sha256": "5b065cea1f7ae7e426d0e7976ca2989ebcd3b488679c1483f4f6819b9bbf25d6",
+        "bytes": 655654
+      },
+      "att109g_t39_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109f_elder_creek_dt_convergence/results/cp109f_trial39_L2_K4_DT100_N1500_terminal.png",
+        "sha256": "bb61c9f3da26e54407d9004b218db1538d7ae82d790f634e132a9419799d36bd",
+        "bytes": 1017789
+      },
+      "att109g_t39_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109f_elder_creek_dt_convergence/results/cp109f_trial39_L2_K4_DT100_N1500_terminal_eta.npz",
+        "sha256": "81996b2b2b6953efeda46ec8adaa148a10dcf57e85d969f4418b5aac509d1611",
+        "bytes": 655756
+      },
+      "att109g_t40_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109f_elder_creek_dt_convergence/results/cp109f_trial40_L3_E3_DT250_N600_terminal.png",
+        "sha256": "d0ca85912135e64cb18bb0bb5ecc03a4a89b47aa1ce0fe8f660d0ab10162b059",
+        "bytes": 990037
+      },
+      "att109g_t40_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109f_elder_creek_dt_convergence/results/cp109f_trial40_L3_E3_DT250_N600_terminal_eta.npz",
+        "sha256": "c14f3cec59d71334e8643c5a808dde987e55b0197e52426def8b1095face688b",
+        "bytes": 655959
+      },
+      "att109g_t41_png": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109f_elder_creek_dt_convergence/results/cp109f_trial41_L4_E3_DT100_N1500_terminal.png",
+        "sha256": "857b0060f36981f2dcb257307fc9245d0be1d8ed66a140d7b71143cdb2171e25",
+        "bytes": 991460
+      },
+      "att109g_t41_eta": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v9_9_cp109f_elder_creek_dt_convergence/results/cp109f_trial41_L4_E3_DT100_N1500_terminal_eta.npz",
+        "sha256": "19b4cf88142aea96da00be784333331f934d412886e70ca219830b821f31ca62",
+        "bytes": 655829
+      }
+    },
+    "cp110a_research_pins": {
+      "01_e0_locked_lithology_uplift_capabilities.md": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v10_0_cp110a_flat_strata_and_dt_bifurcation_design/research/01_e0_locked_lithology_uplift_capabilities.md",
+        "sha256": "3bc69df841b0c68c7f86d268dc050983e834b2b450df47ce902faa2fbcbea876",
+        "bytes": 55361
+      },
+      "02_local_public_geology_and_flat_ic_protocol.md": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v10_0_cp110a_flat_strata_and_dt_bifurcation_design/research/02_local_public_geology_and_flat_ic_protocol.md",
+        "sha256": "aa6e8b72302ba0513c85ad3618d189492feeb5e80a92472026c80b92f723f752",
+        "bytes": 56707
+      },
+      "03_dt_bifurcation_archived_forensics.md": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v10_0_cp110a_flat_strata_and_dt_bifurcation_design/research/03_dt_bifurcation_archived_forensics.md",
+        "sha256": "d7f493d10066587c7f5b1f7c24ea7822577a928781f1f0023754f981a1218c87",
+        "bytes": 61557
+      }
+    },
+    "cp110a_r1_pins": {
+      "r1_proposal_md": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v10_0_cp110a_flat_strata_and_dt_bifurcation_design/V100A_CP110A_DESIGN_PROPOSAL.md",
+        "sha256": "02144a6778320277d88537b62b5a5437cb473b86f7c6dc08dc464887b7790954",
+        "bytes": 49310
+      },
+      "r1_design_spec_json": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v10_0_cp110a_flat_strata_and_dt_bifurcation_design/FROZEN_V100A_CP110A_DESIGN_SPEC.json",
+        "sha256": "8833a96225fbdb2a47ec85733b9b182cd2db599ef9bce94545a5194c6a92342c",
+        "bytes": 130281
+      },
+      "r1_independent_review_hold": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v10_0_cp110a_flat_strata_and_dt_bifurcation_design/V100A_CP110A_INDEPENDENT_FEASIBILITY_REVIEW.md",
+        "sha256": "ab767657b895db67424cc06961b62b29b2eaed5e76565b86fa171c7f1c4d7de3",
+        "bytes": 35577
+      }
+    },
+    "cp110a_r2_pins": {
+      "r2_proposal_md": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v10_0_cp110a_r2_flat_strata_and_dt_bifurcation_design/V100A_R2_CP110A_DESIGN_PROPOSAL.md",
+        "sha256": "ffcb6f96b62bc6c9e80c911ea077c5c06bd03111c2e2feac0fcf66ababc774be",
+        "bytes": 48094
+      },
+      "r2_design_spec_json": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v10_0_cp110a_r2_flat_strata_and_dt_bifurcation_design/FROZEN_V100A_R2_CP110A_DESIGN_SPEC.json",
+        "sha256": "ed86fa53af8bc848b64fe65a43e4dfae9d0c633ad50e298da759e3cb0ffa316f",
+        "bytes": 141196
+      },
+      "r2_independent_review": {
+        "path": "inverse-pilot/terrain-fit-overnight/phase3_local_detail/v10_0_cp110a_r2_flat_strata_and_dt_bifurcation_design/V100A_R2_CP110A_INDEPENDENT_FEASIBILITY_REVIEW.md",
+        "sha256": "d26ad68315fc4dc6c1ed403d73c7276af6e8a532ef9d9716b8ddcc301e4c687f",
+        "bytes": 26678
+      }
+    }
+  },
+  "readiness_evidence": {
+    "upstream_pins_221": {
+      "groups_verified": 16,
+      "total_unique_files": 221,
+      "total_bytes": 78192332,
+      "group_counts": {
+        "pinned_inputs": 7,
+        "att108ab_pins": 21,
+        "att108cd_pins": 20,
+        "att108ef_pins": 19,
+        "att108gh_pins": 19,
+        "att108ij_pins": 19,
+        "att108kl_pins": 19,
+        "att108mn_pins": 19,
+        "cp109a_pins": 6,
+        "cp109b_r1_pins": 6,
+        "cp109bc_pins": 19,
+        "cp109de_pins": 19,
+        "cp109fg_pins": 19,
+        "cp110a_research_pins": 3,
+        "cp110a_r1_pins": 3,
+        "cp110a_r2_pins": 3
+      },
+      "pass": true
+    },
+    "abi": {
+      "static_asserts_in_cpp": 0,
+      "SimConfig": {
+        "n_fields_cpp": 90,
+        "n_fields_ctypes": 90,
+        "names_types_order_match": true,
+        "cpp_layout_size": 728,
+        "ctypes_sizeof": 728,
+        "offsets_match": true,
+        "pass": true
+      },
+      "SimDiagnostics": {
+        "n_fields_cpp": 14,
+        "n_fields_ctypes": 14,
+        "names_types_order_match": true,
+        "cpp_layout_size": 104,
+        "ctypes_sizeof": 104,
+        "offsets_match": true,
+        "pass": true
+      },
+      "run_space_lem_signature_match": true,
+      "pass": true
+    },
+    "cpp_flat_strata_equations": {
+      "L444_y_from_row_j": true,
+      "L453_idx_j_nx_plus_i": true,
+      "L454_dirichlet_outlet_zero_tect": true,
+      "L460_x_from_col_i": true,
+      "L492_mech_id_6": true,
+      "L498_w_W_formula": true,
+      "L502_sig_W": true,
+      "L503_sig_E": true,
+      "L505_frac_x": true,
+      "L518_linear_horst_prof": true,
+      "L520_tect_lin_rate": true,
+      "L747_fast_mech_6": true,
+      "L749_w_curr_frac": true,
+      "L665_precomp_lith0_hard_frac_zero": true,
+      "L693_update_lithology_fn": true,
+      "L696_update_lith0_hard_frac_zero": true,
+      "L703_z_mid1_rel_z0": true,
+      "L718_lagrangian_zeta": true,
+      "L719_m1_tanh_lo": true,
+      "L720_m1_tanh_hi": true,
+      "L726_hard_frac_clamp": true,
+      "L728_if_use_log": true,
+      "L730_log_blend_exp": true,
+      "L737_Kr_arr_assign": true,
+      "L1788_xface_D_ab": true,
+      "L1789_xface_Sc_ab": true,
+      "L1818_yface_D_ab": true,
+      "L1819_yface_Sc_ab": true,
+      "L1871_is_linear": true,
+      "L1874_use_cliff_diff": true,
+      "L1883_cover_exp": true,
+      "L1884_chi_cliff": true,
+      "L1885_cell_Sc": true,
+      "L1886_cell_D0": true,
+      "L1890_max_newton_12": true,
+      "L1999_max_cg_80": true,
+      "L2177_compute_solid_mass": true,
+      "L2180_solid_pore_formula": true,
+      "L2206_dt_formula": true,
+      "L2211_tect_step": true,
+      "L2215_w_prev_update": true,
+      "L2217_R_plus_dw": true,
+      "L2228_update_lithology_call": true,
+      "L2235_imfd_dispatch": true,
+      "L2247_diffusion_dispatch": true,
+      "L2248_diff_substeps_accum": true,
+      "L2276_dM_tot_obs": true,
+      "L2277_dM_tot_exp": true,
+      "L2278_dM_tot_exp_out": true,
+      "L2282_cum_rel_mass_res": true,
+      "L2305_copy_out_eta": true,
+      "L2306_copy_out_R": true,
+      "L2307_copy_out_H": true,
+      "n_checks": 53,
+      "pass": true
+    },
+    "mech6_lith1_math": {
+      "mean_w_tilted_m": 350.0,
+      "mean_w_uniform_m": 350.0,
+      "abs_mean_uplift_diff_m": 0.0,
+      "w_min_interior_W_m": 246.57499999999996,
+      "w_max_interior_E_m": 453.42499999999995,
+      "step_dw_per_cell_m": 1.05,
+      "step_dw_max_fp_dev_m": 6.816769371198461e-14,
+      "terminal_bedding_tilt_deg": 2.4050092587054,
+      "perimeter_ring_max_abs_w_m": 0.0,
+      "P1_m1_at_0_m140_m350": [
+        0.9999999999993086,
+        0.5,
+        0.0
+      ],
+      "NC4_m1_at_0_m140_m500": [
+        6.914468997365475e-13,
+        0.5,
+        1.0
+      ],
+      "NC1_hard_frac_max_zero_cliff_inactive": 0.0,
+      "perron_spacing_soft_m": 256.50996603237286,
+      "perron_spacing_hard_m": 286.78686047727376,
+      "max_dEr_step_omega350_dt500_m": 2.1,
+      "pass": true
+    },
+    "metrics_and_r2_adv01_selftest": {
+      "flute_k_minus_4": 1.0443023477848317,
+      "beta_k_minus_4": 3.9434297176136677,
+      "flute_2p5x_fluted": 5.870858005826187,
+      "flute_adversarial_cliff_mesa": 0.4233524807417819,
+      "E_grid_iso_axial_3c": 4.521380612761251,
+      "E_grid_iso_offaxis_22p5deg_3c": 7.833057574825324e-09,
+      "orientation_west_mu_tilt": 0.6010763799053158,
+      "orientation_west_f_exit_W": 1.0,
+      "orientation_east_mu_tilt": -0.6010763799053159,
+      "orientation_east_f_exit_W": 0.0,
+      "orientation_iso_f_exit_W": 0.25,
+      "pass": true
+    },
+    "mece_8192_check": {
+      "total_states": 8192,
+      "branch_counts": {
+        "ABORT_NUMERICAL_INVALIDITY": 4096,
+        "FALSIFIED_NEGATIVE_CONTROL_CONTAMINATION": 4032,
+        "FALSIFIED_PRIMARY_STRATA_UNDERDISSECTED_OR_WEAK_SIGNAL": 62,
+        "FALSIFIED_REPRODUCIBILITY_OR_HYGIENE_ONLY": 1,
+        "SUPPORTED_FLAT_STRATA_V1": 1
+      },
+      "pass": true
+    },
+    "firewall_and_ast": {
+      "csv_col_count": 70,
+      "forbidden_csv_cols": [],
+      "predecessor_imports": [],
+      "dynamic_imports": [],
+      "np_load_calls": [],
+      "ctypes_load_sites": [
+        [
+          "_solver_child_main",
+          "CDLL",
+          1826
+        ]
+      ],
+      "single_cdll_in_spawned_child_only": true,
+      "pass": true
+    },
+    "r2_spec_and_8arm_parity": {
+      "r2_review_approved": true,
+      "csv_70_cols_match_r2": true,
+      "mece_5_branch_ids_match_r2": true,
+      "arm_parity": {
+        "FS-P1": {
+          "id_match": true,
+          "role_match": true,
+          "seed_match": true,
+          "lith_order_match": true,
+          "dt_match": true,
+          "pcg_cap_match": true,
+          "diff_keys_match": true,
+          "sim_config_90_diff_fields": [],
+          "cfg_validation_issues": [],
+          "pass": true
+        },
+        "FS-P2": {
+          "id_match": true,
+          "role_match": true,
+          "seed_match": true,
+          "lith_order_match": true,
+          "dt_match": true,
+          "pcg_cap_match": true,
+          "diff_keys_match": true,
+          "sim_config_90_diff_fields": [],
+          "cfg_validation_issues": [],
+          "pass": true
+        },
+        "FS-P3": {
+          "id_match": true,
+          "role_match": true,
+          "seed_match": true,
+          "lith_order_match": true,
+          "dt_match": true,
+          "pcg_cap_match": true,
+          "diff_keys_match": true,
+          "sim_config_90_diff_fields": [],
+          "cfg_validation_issues": [],
+          "pass": true
+        },
+        "NC-1": {
+          "id_match": true,
+          "role_match": true,
+          "seed_match": true,
+          "lith_order_match": true,
+          "dt_match": true,
+          "pcg_cap_match": true,
+          "diff_keys_match": true,
+          "sim_config_90_diff_fields": [],
+          "cfg_validation_issues": [],
+          "pass": true
+        },
+        "NC-2": {
+          "id_match": true,
+          "role_match": true,
+          "seed_match": true,
+          "lith_order_match": true,
+          "dt_match": true,
+          "pcg_cap_match": true,
+          "diff_keys_match": true,
+          "sim_config_90_diff_fields": [],
+          "cfg_validation_issues": [],
+          "pass": true
+        },
+        "NC-3": {
+          "id_match": true,
+          "role_match": true,
+          "seed_match": true,
+          "lith_order_match": true,
+          "dt_match": true,
+          "pcg_cap_match": true,
+          "diff_keys_match": true,
+          "sim_config_90_diff_fields": [],
+          "cfg_validation_issues": [],
+          "pass": true
+        },
+        "NC-4": {
+          "id_match": true,
+          "role_match": true,
+          "seed_match": true,
+          "lith_order_match": true,
+          "dt_match": true,
+          "pcg_cap_match": true,
+          "diff_keys_match": true,
+          "sim_config_90_diff_fields": [],
+          "cfg_validation_issues": [],
+          "pass": true
+        },
+        "FS-DT": {
+          "id_match": true,
+          "role_match": true,
+          "seed_match": true,
+          "lith_order_match": true,
+          "dt_match": true,
+          "pcg_cap_match": true,
+          "diff_keys_match": true,
+          "sim_config_90_diff_fields": [],
+          "cfg_validation_issues": [],
+          "pass": true
+        }
+      },
+      "pass": true
+    }
+  }
+}
